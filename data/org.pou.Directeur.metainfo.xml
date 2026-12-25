@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Metadados AppStream: é por eles que a Boutique do pouOS, o Discover e o GNOME Software
+     listam, descrevem e atualizam o Directeur. -->
+<component type="desktop-application">
+  <id>org.pou.Directeur</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Directeur</name>
+  <summary>Montage vidéo non linéaire</summary>
+  <summary xml:lang="pt_BR">Editor de vídeo não linear</summary>
+  <developer id="org.pou"><name>Projet Pou</name></developer>
+  <description>
+    <p>Directeur est le logiciel de montage vidéo du système Pou. Il fonctionne aussi sur Debian et Ubuntu.</p>
+    <p xml:lang="pt_BR">O Directeur é o editor de vídeo do sistema Pou. Também funciona no Debian e no Ubuntu.</p>
+    <ul>
+      <li>Linha do tempo magnética, trilhas de vídeo e de áudio ilimitadas</li>
+      <li>Dezenas de efeitos e transições, mais plugins livres frei0r, LADSPA e LV2</li>
+      <li>Títulos, legendas SRT e legendas automáticas da fala</li>
+      <li>Keyframes, chroma key, máscaras, rodas de cor e escopos</li>
+      <li>Prévia fiel renderizada em segundo plano</li>
+      <li>Interface que se adapta de telas de 144p a 4K</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">org.pou.Directeur.desktop</launchable>
+  <provides><binary>directeur</binary><mediatype>application/x-directeur-project</mediatype></provides>
+  <categories><category>AudioVideo</category><category>Video</category><category>AudioVideoEditing</category></categories>
+  <keywords><keyword>vidéo</keyword><keyword>montage</keyword><keyword>editor</keyword><keyword>vídeo</keyword></keywords>
+  <requires><display_length compare="ge">256</display_length></requires>
+  <supports><control>pointing</control><control>keyboard</control></supports>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.6.1" date="2026-12-25">
+      <description>
+        <p xml:lang="pt_BR">Integração com o pouOS 1.0: a edição de 32 bits volta a ter o player da prévia, os caches
+        de sistema abrem o Directeur mais rápido em sessões Live novas e os pacotes .pkg de cada edição chegam pela
+        Boutique e pela janela de atualizações.</p>
+      </description>
+    </release>
+    <release version="0.6.0" date="2026-12-15">
+      <description>
+        <p xml:lang="pt_BR">Compatibilidade ampla na importação (HDR, entrelaçado, anamórfico, girado, sequências,
+        várias faixas de áudio), formatos de tela verticais e horizontais com fundo desfocado, 140 efeitos próprios,
+        65 transições, mixer com loudness EBU R128, J/K/L e repetição, e exportação em mais de 50 combinações de
+        vídeo, áudio e imagem com predefinições para redes.</p>
+      </description>
+    </release>
+    <release version="0.5.0" date="2026-12-09">
+      <description>
+        <p xml:lang="pt_BR">Qt 6, nome definitivo Directeur, sistema de design responsivo (144p a 4K), trilhas ilimitadas,
+        pilha de efeitos com plugins frei0r/LADSPA/LV2, navegadores de efeitos e transições, assistentes.</p>
+      </description>
+    </release>
+    <release version="0.4.0" date="2026-12-07"/>
+  </releases>
+</component>

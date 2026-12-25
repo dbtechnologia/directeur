@@ -1,0 +1,15 @@
+Source: directeur
+Section: video
+Priority: optional
+Maintainer: Projet Pou <directeur@localhost>
+Build-Depends: debhelper-compat (= 12)
+Standards-Version: 4.5.0
+Rules-Requires-Root: no
+
+Package: directeur
+Architecture: all
+Depends: ${misc:Depends}, python3 (>= 3.8), python3-pyqt6 | python3-pyqt5, python3-pyqt6.qtmultimedia | python3-pyqt5.qtmultimedia, ffmpeg
+Recommends: frei0r-plugins, swh-plugins, lilv-utils, fonts-inter
+Description: editor de vídeo não linear do pouOS
+ Linha do tempo magnética, trilhas de áudio, cortes, transições, fades e
+ exportação via FFmpeg. Python 3 + Qt 5.

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-directeur-project">
+    <comment>Projet Directeur</comment>
+    <comment xml:lang="pt_BR">Projeto do Directeur</comment>
+    <sub-class-of type="application/json"/>
+    <glob pattern="*.directeur"/>
+  </mime-type>
+  <mime-type type="application/x-ciseaux-project">
+    <comment xml:lang="pt_BR">Projeto de versão anterior do Directeur</comment>
+    <sub-class-of type="application/json"/>
+    <glob pattern="*.ciseaux"/>
+  </mime-type>
+  <mime-type type="application/x-tesoura-project">
+    <comment xml:lang="pt_BR">Projeto de versão anterior do Directeur</comment>
+    <sub-class-of type="application/json"/>
+    <glob pattern="*.tesoura"/>
+  </mime-type>
+</mime-info>

@@ -1,0 +1,20 @@
+[Desktop Entry]
+Type=Application
+Name=Directeur
+GenericName=Montage vidéo
+GenericName[pt_BR]=Editor de vídeo
+GenericName[pt]=Editor de vídeo
+GenericName[en]=Video Editor
+GenericName[es]=Editor de vídeo
+Comment=Montage vidéo non linéaire du système Pou
+Comment[pt_BR]=Edição de vídeo com linha do tempo, efeitos, transições e títulos
+Comment[en]=Non-linear video editor
+Exec=directeur %F
+TryExec=directeur
+Icon=org.pou.Directeur
+Terminal=false
+Categories=AudioVideo;Video;AudioVideoEditing;
+MimeType=application/x-directeur-project;application/x-ciseaux-project;application/x-tesoura-project;video/mp4;video/x-matroska;video/webm;video/quicktime;
+Keywords=vidéo;montage;vídeo;edição;editor;video;timeline;linha do tempo;cortar;
+StartupWMClass=org.pou.Directeur
+SingleMainWindow=false

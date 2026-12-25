@@ -1,0 +1,20 @@
+Package: directeur
+Version: @VERSION@
+Section: video
+Priority: optional
+Architecture: all
+Installed-Size: @SIZE@
+Depends: python3 (>= 3.8), python3-pyqt6 | python3-pyqt5, python3-pyqt6.qtmultimedia | python3-pyqt5.qtmultimedia, ffmpeg
+Recommends: libqt6multimedia6 | libqt5multimedia5-plugins, frei0r-plugins, swh-plugins, tap-plugins, lilv-utils, lsp-plugins-lv2, fonts-inter, gstreamer1.0-plugins-good, gstreamer1.0-libav
+Suggests: x42-plugins, calf-plugins
+Replaces: ciseaux, tesoura
+Conflicts: ciseaux, tesoura
+Provides: ciseaux, tesoura
+Maintainer: Projet Pou <directeur@localhost>
+Homepage: https://example.invalid/directeur
+Description: editor de vídeo não linear do pouOS
+ Directeur é o editor de vídeo com linha do tempo magnética, trilhas
+ de vídeo e áudio ilimitadas, dezenas de efeitos e transições, plugins livres
+ frei0r, LADSPA e LV2, títulos e legendas, keyframes, chroma key, máscaras,
+ rodas de cor, escopos e prévia fiel renderizada em segundo plano. A interface
+ se adapta de telas de 144p a 4K. Escrito em Python 3 e Qt 6 (ou Qt 5).

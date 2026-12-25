@@ -1,0 +1,6 @@
+#!/bin/sh
+# Lançador do Directeur
+DIRECTEUR_HOME="@DATADIR@"
+PYTHONPATH="$DIRECTEUR_HOME${PYTHONPATH:+:$PYTHONPATH}"
+export PYTHONPATH
+exec "${DIRECTEUR_PYTHON:-@PYTHON@}" -m directeur "$@"

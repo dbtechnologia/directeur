@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3B47C4"/>
+      <stop offset="1" stop-color="#2A3394"/>
+    </linearGradient>
+  </defs>
+  <rect x="6" y="6" width="116" height="116" rx="26" fill="url(#bg)"/>
+  <!-- claquete -->
+  <g transform="translate(64 50) rotate(-12) translate(-64 -50)">
+    <rect x="28" y="30" width="72" height="16" rx="4" fill="#F7F8FC"/>
+    <path d="M40 30 L50 46 M58 30 L68 46 M76 30 L86 46" stroke="#2A3394" stroke-width="6" stroke-linecap="round"/>
+  </g>
+  <rect x="28" y="52" width="72" height="34" rx="5" fill="#F7F8FC"/>
+  <!-- linha do tempo -->
+  <rect x="36" y="60" width="34" height="7" rx="3.5" fill="#3B47C4"/>
+  <rect x="72" y="60" width="20" height="7" rx="3.5" fill="#288C96"/>
+  <rect x="36" y="71" width="46" height="7" rx="3.5" fill="#34845C"/>
+  <line x1="62" y1="56" x2="62" y2="82" stroke="#EB4646" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- pou (traço discreto) -->
+  <circle cx="98" cy="100" r="7" fill="none" stroke="#F7F8FC" stroke-width="2.5" opacity="0.8"/>
+</svg>

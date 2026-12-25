@@ -1,0 +1,77 @@
+directeur (0.6.1-1) unstable; urgency=medium
+
+  * pouOS Légère (32 bits): o Directeur reconhece a camada que expõe o PyQt5
+    com o nome PyQt6 e usa a API do PyQt5. Antes ele ficava sem o player da
+    prévia nessa edição.
+  * Caches de sistema do pouOS (rodada de 16/12) incorporados ao código: a
+    versão do FFmpeg, os filtros, os plugins validados e as miniaturas vêm
+    prontos, e cada sessão Live nova abre o FFmpeg 4 vezes, não 231.
+  * Lançador: o Python vem do empacotamento (python3.12 no pouOS).
+  * Pacotes .pkg do pouOS para as edições de 64 bits (FreeBSD 15) e
+    32 bits (FreeBSD 14), com índice de repositório pkg.
+
+ -- Projet Pou <directeur@localhost>  Fri, 25 Dec 2026 12:00:00 -0300
+
+directeur (0.6.0-1) unstable; urgency=medium
+
+  * Importação: vídeo girado de celular, entrelaçado, HDR (convertido para SDR),
+    pixel anamórfico, GIF/WebP animados, SVG, sequências de imagens, várias
+    faixas de áudio; importar pasta; reconectar mídias ausentes.
+  * Formatos de tela agrupados (horizontal, cinema, clássico, vertical,
+    quadrado, personalizado), girar a tela, enquadramento por clipe
+    (encaixar, preencher, esticar, fundo desfocado), cor de fundo, guias.
+  * 80 efeitos de vídeo e 60 de áudio próprios (antes 37 e 30); 65
+    transições, 17 delas criativas por expressão; câmera lenta suave;
+    títulos animados (subir, entrar pelos lados, créditos rolando).
+  * Mixer com ganho, pan, mudo, solo e medidores por trilha; saída geral;
+    medição de loudness (EBU R128); alvo de loudness na exportação;
+    canais e faixa de áudio por clipe; amostragem do projeto.
+  * Reprodução: J/K/L com velocidades, repetir, tocar I→O e ao redor da
+    agulha, volume da prévia, código de tempo digitável, rolagem da linha do
+    tempo configurável, visualizador em tela cheia.
+  * Exportação: H.264, H.265, AV1, VP9, ProRes, DNxHR, FFV1, Ut Video,
+    MPEG-2, MPEG-4, Motion JPEG, Theora, WMV, GPU (NVENC, Quick Sync, VAAPI
+    após teste real), GIF, APNG, WebP; 10 formatos de áudio; 10 de imagem;
+    sequência de imagens; folha de contato; stems; predefinições para redes.
+  * Plugins LV2 com URI (http://…) voltam a funcionar; plugins mono rodam
+    uma instância por canal.
+
+ -- Projet Pou <directeur@localhost>  Tue, 15 Dec 2026 12:00:00 -0300
+
+directeur (0.5.0-1) unstable; urgency=medium
+
+  * O editor passa a se chamar Directeur.
+  * Qt 6 com Qt 5 de reserva; sistema de design responsivo de 144p a 4K.
+  * Trilhas ilimitadas, pilha de efeitos, plugins frei0r/LADSPA/LV2,
+    navegadores de efeitos e transições, assistentes, janela de componentes.
+
+ -- Projet Pou <directeur@localhost>  Wed, 09 Dec 2026 12:00:00 -0300
+
+directeur (0.4.0-1) unstable; urgency=medium
+
+  * Prévia fiel renderizada em trechos em segundo plano; keyframes de
+    movimento e volume; rodas de cor; escopos; máscaras; narração;
+    exportação em segundo plano; VAAPI experimental.
+
+ -- Projet Pou <directeur@localhost>  Mon, 07 Dec 2026 12:00:00 -0300
+
+directeur (0.3.0-1) unstable; urgency=medium
+
+  * Trilha V2 com posição, escala, opacidade, movimento e chroma key; zoom
+    animado na V1; efeitos de vídeo e áudio; LUT; inverter; ducking;
+    legendas SRT; congelar quadro; proxies.
+
+ -- Projet Pou <directeur@localhost>  Mon, 07 Dec 2026 11:00:00 -0300
+
+directeur (0.2.0-1) unstable; urgency=medium
+
+  * Títulos, 15 transições, velocidade, cor, forma de onda, marcadores,
+    intervalo de exportação, GIF/áudio/quadro, salvamento automático.
+
+ -- Projet Pou <directeur@localhost>  Mon, 07 Dec 2026 10:00:00 -0300
+
+directeur (0.1.0-1) unstable; urgency=medium
+
+  * Primeira versão.
+
+ -- Projet Pou <directeur@localhost>  Mon, 07 Dec 2026 09:00:00 -0300
