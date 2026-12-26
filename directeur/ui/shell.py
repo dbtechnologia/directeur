@@ -204,10 +204,10 @@ class Shell(QWidget):
 
     TITLES = {"library": "Biblioteca", "effects": "Efeitos", "transitions": "Transições",
               "audiofx": "Áudio", "titles": "Títulos", "inspector": "Inspetor", "scopes": "Escopos",
-              "mixer": "Mixer",
+              "mixer": "Mixer", "angles": "Ângulos",
               "viewer": "Visualizador", "timeline": "Linha do tempo"}
     ICONS = {k: k for k in ("viewer", "timeline", "library", "effects", "transitions", "audiofx", "titles",
-                            "inspector", "scopes", "mixer")}
+                            "inspector", "scopes", "mixer", "angles")}
     ICONS["audiofx"] = "audio"
 
     def __init__(self, panels, parent=None):
@@ -337,7 +337,7 @@ class Shell(QWidget):
         bl.setSpacing(1)
         self.micro_stack = QStackedWidget()
         self.micro_keys = ["viewer", "timeline", "library", "effects", "transitions", "audiofx", "titles",
-                           "inspector", "mixer", "scopes"]
+                           "inspector", "mixer", "angles", "scopes"]
         self.micro_btns = {}
         menu_btn = QToolButton()
         menu_btn.setIcon(icon("menu"))

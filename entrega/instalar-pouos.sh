@@ -11,8 +11,8 @@ export ASSUME_ALWAYS_YES=yes PAGER=cat
 AQUI=$(cd "$(dirname "$0")" && pwd)
 RAIZ=$(dirname "$AQUI")
 case "$(uname -p)" in
-  amd64) ED=freebsd15-amd64; DEPS="python312 py312-qt6-pyqt qt6-multimedia qt6-svg ffmpeg" ;;
-  i386)  ED=freebsd14-i386;  DEPS="python312 py312-qt5-pyqt qt5-multimedia qt5-svg ffmpeg" ;;
+  amd64) ED=freebsd15-amd64; DEPS="python312 py312-qt6-pyqt qt6-multimedia qt6-svg py312-numpy ffmpeg" ;;
+  i386)  ED=freebsd14-i386;  DEPS="python312 py312-qt5-pyqt qt5-multimedia qt5-svg py312-numpy ffmpeg" ;;
   *) echo "Arquitetura $(uname -p) não suportada (só amd64 e i386)."; exit 1 ;;
 esac
 PKGF="$1"

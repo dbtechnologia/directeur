@@ -4,6 +4,7 @@ import re
 import os
 
 from .effects import xfade_args
+from .model import clip_audio_source
 from .media import ffmpeg_bin, ffmpeg_major, cache_dir, input_args, compat_filters
 
 PRESETS = {
@@ -57,6 +58,35 @@ def kf_expr(keys, field, tvar, ease="smooth"):
     return f"if(lt({tvar},{keys[0]['t']:.4f}),{keys[0][field]:.5f},{expr})"
 
 
+def smooth_path(points, w, h, closed=True):
+    """QPainterPath suave (Catmull-Rom) pelos pontos normalizados."""
+    from .qt.QtGui import QPainterPath
+    from .qt.QtCore import QPointF
+    pts = [QPointF(x * w, y * h) for x, y in points]
+    path = QPainterPath()
+    if not pts:
+        return path
+    path.moveTo(pts[0])
+    n = len(pts)
+    if n < 3:
+        for q in pts[1:]:
+            path.lineTo(q)
+        return path
+    rng = range(n) if closed else range(n - 1)
+    for i in rng:
+        p0, p1 = pts[(i - 1) % n], pts[i]
+        p2, p3 = pts[(i + 1) % n], pts[(i + 2) % n]
+        if not closed:
+            p0 = pts[max(0, i - 1)]
+            p3 = pts[min(n - 1, i + 2)]
+        c1 = p1 + (p2 - p0) / 6.0
+        c2 = p2 - (p3 - p1) / 6.0
+        path.cubicTo(c1, c2, p2)
+    if closed:
+        path.closeSubpath()
+    return path
+
+
 def _mask_png(c, w, h):
     """PNG em tons de cinza com a forma da máscara (branco = visível)."""
     from .titles import _ensure_app
@@ -64,19 +94,27 @@ def _mask_png(c, w, h):
     from .qt.QtGui import QImage, QPainter, QColor
     from .qt.QtCore import Qt, QRectF
     import hashlib
-    key = f"{c.mask}|{c.mask_w:.3f}|{c.mask_h:.3f}|{w}|{h}"
+    inv = bool(getattr(c, "mask_invert", False))
+    pts = getattr(c, "mask_points", [])
+    key = f"{c.mask}|{c.mask_w:.3f}|{c.mask_h:.3f}|{w}|{h}|{inv}|{pts}"
     path = os.path.join(cache_dir(), "mask-" + hashlib.sha1(key.encode()).hexdigest() + ".png")
     if os.path.exists(path):
         return path
+    bg, fg = (QColor(255, 255, 255), QColor(0, 0, 0)) if inv else (QColor(0, 0, 0), QColor(255, 255, 255))
     img = QImage(w, h, QImage.Format_RGB32)
-    img.fill(QColor(0, 0, 0))
+    img.fill(bg)
     p = QPainter(img)
     p.setRenderHint(QPainter.Antialiasing)
     p.setPen(Qt.NoPen)
-    p.setBrush(QColor(255, 255, 255))
+    p.setBrush(fg)
     mw, mh = w * c.mask_w, h * c.mask_h
     r = QRectF((w - mw) / 2, (h - mh) / 2, mw, mh)
-    if c.mask == "ellipse":
+    if c.mask == "path":
+        if len(pts) >= 3:
+            p.drawPath(smooth_path(pts, w, h))
+        else:
+            p.fillRect(img.rect(), fg)
+    elif c.mask == "ellipse":
         p.drawEllipse(r)
     elif c.mask == "rounded":
         rad = min(mw, mh) * 0.18
@@ -132,6 +170,15 @@ def _color_filters(c):
     if any(abs(v) > 1e-3 for v in vals):
         names = ["rs", "gs", "bs", "rm", "gm", "bm", "rh", "gh", "bh"]
         f.append("colorbalance=" + ":".join(f"{n}={v:.3f}" for n, v in zip(names, vals)))
+    if c.has_curves():
+        names = {"master": "master", "r": "red", "g": "green", "b": "blue"}
+        parts = []
+        for k, pts in sorted(c.curves.items()):
+            if len(pts) >= 2:
+                pts = sorted(pts)
+                parts.append(f"{names[k]}='" + " ".join(f"{x:.4f}/{y:.4f}" for x, y in pts) + "'")
+        if parts:
+            f.append("curves=" + ":".join(parts))
     if abs(c.hue) > 0.5:
         f.append(f"hue=h={c.hue:.1f}")
     if c.lut:
@@ -201,6 +248,35 @@ def _stack(c, kind, stage="pre", ctx=None):
         if f:
             out.append(_uniq(f))
     return out
+
+
+def track_fx_chains(c, m, src_label, out_label, tag, sp):
+    """Desfoca ou pixeliza a região rastreada (coordenadas da fonte, antes do enquadramento).
+    O `t` do filtro é o tempo do clipe na linha do tempo; vira tempo da fonte pela velocidade."""
+    if not (c.track_fx and c.track and m.width and m.height):
+        return None
+    sw = int((m.width * (getattr(m, "sar", 1.0) or 1.0)) // 2 * 2)
+    sh = m.height
+    bw = max(8, int(c.track_w * sw) // 2 * 2)
+    bh = max(8, int(c.track_h * sh) // 2 * 2)
+    st = f"({c.src_out:.4f}-t*{sp:.5f})" if c.reverse else f"({c.src_in:.4f}+t*{sp:.5f})"
+    from .model import simplify_keys
+    keys = simplify_keys(c.track, tol=0.003)
+    ex = kf_expr(keys, "x", st, "linear")
+    ey = kf_expr(keys, "y", st, "linear")
+    cx = f"clip(({ex})*{sw}-{bw / 2:.1f},0,{sw - bw})"
+    cy = f"clip(({ey})*{sh}-{bh / 2:.1f},0,{sh - bh})"
+    amt = max(0.05, min(1.0, c.track_amount))
+    if c.track_fx == "pixelate":
+        cell = max(2, int(min(bw, bh) * amt / 4))
+        fx = (f"scale={max(1, bw // cell)}:{max(1, bh // cell)}:flags=area,"
+              f"scale={bw}:{bh}:flags=neighbor")
+    else:
+        rad = max(2, int(min(bw, bh) * amt / 4))
+        fx = f"boxblur={rad}:2"
+    return [f"[{src_label}]split[tk{tag}a][tk{tag}b]",
+            f"[tk{tag}b]crop=w={bw}:h={bh}:x='{cx}':y='{cy}',{fx}[tk{tag}c]",
+            f"[tk{tag}a][tk{tag}c]overlay=x='{cx}':y='{cy}':eval=frame[{out_label}]"]
 
 
 def _compat(m):
@@ -310,7 +386,14 @@ def _graph(project, W, H, FPS, want_video=True, title_png=None):
             vf += ["reverse"] if (c.reverse and m.kind == "video") else []
             vf += [f"setpts=(PTS-STARTPTS)/{sp:.5f}" if abs(sp - 1) > 1e-4 else "setpts=PTS-STARTPTS"]
             vf += _slowmo(c, sp, FPS)
-            vf += _effect_filters(c) + _color_filters(c) + _stack(c, "video", "pre", ctx)
+            vf += _effect_filters(c)
+            tk = track_fx_chains(c, m, f"tp{n}", f"tq{n}", n, sp) if m.kind == "video" else None
+            src = f"[{i}:v]"
+            if tk:
+                chains.append(src + ",".join(vf + ["format=yuv420p"]) + f"[tp{n}]")
+                chains.extend(tk)
+                vf, src = [], f"[tq{n}]"
+            vf += _color_filters(c) + _stack(c, "video", "pre", ctx)
             if not project.visible("V1"):
                 vf.append("lutyuv=y=16:u=128:v=128")
             vf += _fit(c.fit or project.fit_mode, W, H, project.bg_color) + ["setsar=1", f"fps={FPS}"]
@@ -319,10 +402,15 @@ def _graph(project, W, H, FPS, want_video=True, title_png=None):
                 vf.append(kb)
             vf += _stack(c, "video", "post", ctx)
             vf += ["format=yuv420p", f"trim=duration={_f(d)}", "setpts=PTS-STARTPTS", "settb=AVTB"]
-            chains.append(f"[{i}:v]" + ",".join(vf) + f"[v{n}]")
-        if m.kind == "video" and m.has_audio and project.audible("V1"):
-            st = min(max(0, getattr(c, "audio_stream", 0)), max(0, m.audio_streams - 1))
-            af = f"[{i}:a:{st}]" + ",".join(_channels(c, m) + [
+            chains.append(src + ",".join(vf) + f"[v{n}]")
+        # multicâmera: o som pode vir sempre do mesmo ângulo (microfone principal)
+        am, a_in = (clip_audio_source(project, c) if m.kind == "video" else (m, c.src_in))
+        ai = i
+        if am is not m:
+            ai = add_input(input_args(am, a_in, c.span)) if am.has_audio else None
+        if m.kind == "video" and am.has_audio and ai is not None and project.audible("V1"):
+            st = min(max(0, getattr(c, "audio_stream", 0)), max(0, am.audio_streams - 1))
+            af = f"[{ai}:a:{st}]" + ",".join(_channels(c, am) + [
                 f"aformat=sample_rates={SR}:channel_layouts=stereo",
                 f"atrim=duration={_f(c.span)}", "asetpts=PTS-STARTPTS"])
             for x in _audio_fx(c, SR):

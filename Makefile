@@ -2,7 +2,7 @@
 # Uso: make install [PREFIX=/usr/local] [DESTDIR=]
 NAME=		directeur
 APPID=		org.pou.Directeur
-VERSION=	0.6.1
+VERSION=	0.7.0
 PREFIX?=	/usr/local
 DESTDIR?=
 PYTHON?=	python3
@@ -43,6 +43,7 @@ uninstall:
 test:
 	PYTHONPATH=. QT_QPA_PLATFORM=offscreen $(PYTHON) tests/test_core.py
 	PYTHONPATH=. QT_QPA_PLATFORM=offscreen $(PYTHON) tests/test_v06.py
+	PYTHONPATH=. QT_QPA_PLATFORM=offscreen $(PYTHON) tests/test_v07.py
 	PYTHONPATH=. QT_QPA_PLATFORM=offscreen $(PYTHON) tests/test_pouos.py
 
 deb:

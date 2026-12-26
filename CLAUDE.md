@@ -56,7 +56,7 @@ FreeBSD, que entram pela Boutique e pela janela de atualizações (`pkg update`,
 ## Testes
 
 ```sh
-make test     # tests/test_core.py, tests/test_v06.py, tests/test_pouos.py (precisa de ffmpeg)
+make test     # test_core, test_v06, test_v07, test_pouos (precisa de ffmpeg e numpy)
 DIRECTEUR_QT=5 PYTHONPATH=. QT_QPA_PLATFORM=offscreen python3 tests/test_core.py
 ```
 

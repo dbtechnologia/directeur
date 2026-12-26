@@ -5,7 +5,7 @@ Priority: optional
 Architecture: all
 Installed-Size: @SIZE@
 Depends: python3 (>= 3.8), python3-pyqt6 | python3-pyqt5, python3-pyqt6.qtmultimedia | python3-pyqt5.qtmultimedia, ffmpeg
-Recommends: libqt6multimedia6 | libqt5multimedia5-plugins, frei0r-plugins, swh-plugins, tap-plugins, lilv-utils, lsp-plugins-lv2, fonts-inter, gstreamer1.0-plugins-good, gstreamer1.0-libav
+Recommends: python3-numpy, libqt6multimedia6 | libqt5multimedia5-plugins, frei0r-plugins, swh-plugins, tap-plugins, lilv-utils, lsp-plugins-lv2, fonts-inter, gstreamer1.0-plugins-good, gstreamer1.0-libav
 Suggests: x42-plugins, calf-plugins
 Replaces: ciseaux, tesoura
 Conflicts: ciseaux, tesoura

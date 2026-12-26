@@ -34,9 +34,9 @@ RAIZ = os.path.dirname(AQUI)
 
 EDICOES = {
     "amd64": dict(abi="FreeBSD:15:amd64", osversion="1501000", nome="pouOS 1.0 (64 bits, FreeBSD 15.1)", pasta="freebsd15-amd64",
-                  deps=["python312", "py312-qt6-pyqt", "qt6-multimedia", "qt6-svg", "ffmpeg"]),
+                  deps=["python312", "py312-qt6-pyqt", "qt6-multimedia", "qt6-svg", "py312-numpy", "ffmpeg"]),
     "i386": dict(abi="FreeBSD:14:i386", osversion="1405000", nome="pouOS Légère (32 bits, FreeBSD 14.5)", pasta="freebsd14-i386",
-                 deps=["python312", "py312-qt5-pyqt", "qt5-multimedia", "qt5-svg", "ffmpeg"]),
+                 deps=["python312", "py312-qt5-pyqt", "qt5-multimedia", "qt5-svg", "py312-numpy", "ffmpeg"]),
 }
 # recomendados: ampliam efeitos e plugins; o pouOS 1.0 já traz todos
 SUGERIDOS = ["frei0r", "swhplugins", "lilv", "swh-lv2"]
@@ -138,8 +138,9 @@ def manifesto(ed, ver, flat):
         "name": "directeur", "version": ver, "origin": "multimedia/directeur",
         "comment": "Editor de vídeo não linear do pouOS",
         "desc": ("Directeur " + ver + ": editor de vídeo não linear do pouOS. Linha do tempo magnética, trilhas "
-                 "ilimitadas, 140 efeitos e 65 transições próprios, plugins frei0r, LADSPA e LV2, títulos animados, "
-                 "keyframes, chroma key, máscaras, mixer com loudness EBU R128, formatos de tela verticais e "
+                 "ilimitadas, multicâmera sincronizada pelo som, rastreamento de movimento, 140 efeitos e 65 "
+                 "transições próprios, plugins frei0r, LADSPA e LV2, curvas de cor, máscaras desenhadas à mão, "
+                 "títulos animados, keyframes, chroma key, mixer com loudness EBU R128, formatos de tela verticais e "
                  "horizontais e exportação em mais de 50 formatos de vídeo, áudio e imagem."),
         "maintainer": "dbtechnologia@proton.me", "www": "https://github.com/dbtechnologia/directeur",
         "abi": e["abi"],

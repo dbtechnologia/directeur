@@ -8,6 +8,7 @@ share/doc/directeur/sistema-de-design.md
 share/doc/directeur/assistentes.md
 %%DATADIR%%/directeur/__init__.py
 %%DATADIR%%/directeur/__main__.py
+%%DATADIR%%/directeur/analysis.py
 %%DATADIR%%/directeur/assistants.py
 %%DATADIR%%/directeur/components.py
 %%DATADIR%%/directeur/effects.py
@@ -30,6 +31,7 @@ share/doc/directeur/assistentes.md
 %%DATADIR%%/directeur/timeline.py
 %%DATADIR%%/directeur/titles.py
 %%DATADIR%%/directeur/ui/__init__.py
+%%DATADIR%%/directeur/ui/angles.py
 %%DATADIR%%/directeur/ui/browser.py
 %%DATADIR%%/directeur/ui/exportdlg.py
 %%DATADIR%%/directeur/ui/icons.py

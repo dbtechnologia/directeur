@@ -1,15 +1,17 @@
-Directeur 0.6.1 — código-fonte e pacotes pouOS da entrega de 25/12/2026
+Directeur 0.7.0 — código-fonte e pacotes pouOS da entrega de 26/12/2026
 Editor de vídeo não linear do pouOS (FreeBSD, Python 3, Qt, FFmpeg).
 
 O QUE ESTÁ AQUI
 directeur/, data/, docs/, tests/
-    Código-fonte do programa, na versão em vigor no pouOS 1.0 (0.6.0 com os
-    caches de sistema da rodada de 16/12), mais as correções desta entrega.
+    Código-fonte do programa: a versão em vigor no pouOS 1.0 (0.6.0 com os
+    caches de sistema da rodada de 16/12), unida aos recursos da outra linha
+    0.5.0 (07/12): multicâmera, rastreamento de movimento, máscaras
+    desenhadas à mão e curvas de cor.
 pacotes/freebsd15-amd64/
-    directeur-0.6.1.pkg para o pouOS 1.0, 64 bits (FreeBSD 15.1, Plasma, PyQt6),
+    directeur-0.7.0.pkg para o pouOS 1.0, 64 bits (FreeBSD 15.1, Plasma, PyQt6),
     e o índice do repositório pkg dessa edição (meta.conf, packagesite.pkg, data.pkg).
 pacotes/freebsd14-i386/
-    directeur-0.6.1.pkg para o pouOS Légère, 32 bits (FreeBSD 14.5, XFCE, PyQt5),
+    directeur-0.7.0.pkg para o pouOS Légère, 32 bits (FreeBSD 14.5, XFCE, PyQt5),
     e o índice do repositório pkg dessa edição.
 pouos/
     Gerador dos pacotes (gerar-pacotes.py), caches de sistema de cada edição
@@ -22,14 +24,18 @@ rodada-DDMM/
 packaging/
     Pacote .deb (Debian/Ubuntu) e port do FreeBSD.
 historico/
-    Entregas anteriores, como chegaram (0.5.0).
+    Todas as entregas anteriores, como chegaram (Tesoura 0.4.0, Ciseaux 0.5.0,
+    as duas linhas da 0.5.0, 0.6.0), com capturas, linha do tempo das
+    rodadas e manifesto SHA-256.
+CLAUDE.md
+    Regras de trabalho do repositório para as sessões do Claude.
 
 O QUE NÃO ESTÁ AQUI (e por quê)
 - Dependências (Python 3.12, PyQt, Qt Multimedia, FFmpeg, frei0r, LADSPA, LV2):
   pacotes oficiais do FreeBSD, já instalados nas duas edições do pouOS 1.0 e
   listados em pouos/pacotes-pouos/.
 - Bytecode (.pyc): gerado na instalação pelo próprio pacote, no modo da ISO.
-- .deb e código compactado da 0.6.1: saem de "make deb" e do port; a entrega
+- .deb e código compactado da 0.7.0: saem de "make deb" e do port; a entrega
   para o pouOS é o .pkg.
 
 INSTALAR OU ATUALIZAR NO POUOS

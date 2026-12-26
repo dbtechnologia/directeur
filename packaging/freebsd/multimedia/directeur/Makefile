@@ -1,8 +1,8 @@
 PORTNAME=	directeur
-DISTVERSION=	0.6.1
+DISTVERSION=	0.7.0
 CATEGORIES=	multimedia python
 MASTER_SITES=	LOCAL
-# Coloque directeur-0.6.1.tar.gz em ${DISTDIR} (veja o README).
+# Coloque directeur-0.7.0.tar.gz em ${DISTDIR} (veja o README).
 
 MAINTAINER=	directeur@localhost
 COMMENT=	Editor de vídeo não linear do pouOS
@@ -11,6 +11,7 @@ WWW=		https://example.invalid/directeur
 LICENSE=	GPLv3+
 
 RUN_DEPENDS=	${PYTHON_PKGNAMEPREFIX}qt6-pyqt>0:devel/py-qt6-pyqt@${PY_FLAVOR} \
+		${PYNUMPY} \
 		ffmpeg>0:multimedia/ffmpeg
 
 OPTIONS_DEFINE=		FREI0R LADSPA LV2 INTER

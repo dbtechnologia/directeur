@@ -109,6 +109,9 @@ def _draw(name, p, s, col):
         for (x, y, dx, dy) in ((.2, .2, 1, 1), (.8, .2, -1, 1), (.2, .8, 1, -1), (.8, .8, -1, -1)):
             p.drawLine(QPointF(s * x, s * y), QPointF(s * (x + .18 * dx), s * y))
             p.drawLine(QPointF(s * x, s * y), QPointF(s * x, s * (y + .18 * dy)))
+    elif name == "angles":
+        for (x, y) in ((.16, .2), (.54, .2), (.16, .56), (.54, .56)):
+            p.drawRoundedRect(QRectF(s * x, s * y, s * .3, s * .24), s * .03, s * .03)
     elif name == "mixer":
         for k, y in ((.28, .62), (.5, .38), (.72, .54)):
             p.drawLine(QPointF(s * k, s * .2), QPointF(s * k, s * .8))

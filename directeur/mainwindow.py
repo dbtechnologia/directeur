@@ -20,7 +20,7 @@ from . import media as mediamod
 from . import model, render
 from . import titles as titlesmod
 from . import srt as srtmod
-from .widgets import ColorWheel, TimecodeEdit
+from .widgets import ColorWheel, TimecodeEdit, CurveEditor, FrameCanvas
 from .previewcache import PreviewCache, PREVIEW_HEIGHTS
 from .ui.tokens import T
 from .ui.shell import Shell, PRESETS
@@ -238,6 +238,16 @@ class Inspector(QScrollArea):
         for w in (self.w_sh, self.w_mi, self.w_hi):
             wl.addWidget(w)
         g.addRow(wl)
+        cvh = QHBoxLayout()
+        self.cv_ch = QComboBox()
+        for k, name in (("master", "Curva geral"), ("r", "Vermelho"), ("g", "Verde"), ("b", "Azul")):
+            self.cv_ch.addItem(name, k)
+        self.cv_reset = QPushButton("Zerar curva")
+        cvh.addWidget(self.cv_ch, 1)
+        cvh.addWidget(self.cv_reset)
+        g.addRow(cvh)
+        self.cv = CurveEditor()
+        g.addRow(self.cv)
         fl = QHBoxLayout()
         self.k_hflip = QCheckBox("Espelhar")
         self.k_vflip = QCheckBox("Inverter")
@@ -355,7 +365,8 @@ class Inspector(QScrollArea):
         mk = QFormLayout(self.mask_box)
         self.q_shape = QComboBox()
         for k, name in (("", "Nenhuma"), ("ellipse", "Elipse / círculo"),
-                        ("rounded", "Retângulo arredondado"), ("rect", "Retângulo")):
+                        ("rounded", "Retângulo arredondado"), ("rect", "Retângulo"),
+                        ("path", "Desenhada à mão")):
             self.q_shape.addItem(name, k)
         self.q_w = self._slider(5, 100)
         self.q_h = self._slider(5, 100)
@@ -364,7 +375,58 @@ class Inspector(QScrollArea):
         mk.addRow("Largura:", self.q_w)
         mk.addRow("Altura:", self.q_h)
         mk.addRow("Borda suave:", self.q_f)
+        self.q_draw = QPushButton("Desenhar a máscara…")
+        self.q_inv = QCheckBox("Inverter (mostrar o lado de fora)")
+        mk.addRow("", self.q_draw)
+        mk.addRow("", self.q_inv)
+        self.r_qw, self.r_qh = mk.labelForField(self.q_w), mk.labelForField(self.q_h)
         lay.addWidget(self.mask_box)
+
+        # --- rastreamento de movimento ---
+        self.track_box = QGroupBox("Rastreamento de movimento")
+        tk = QFormLayout(self.track_box)
+        self.tk_info = QLabel()
+        self.tk_info.setWordWrap(True)
+        self.tk_run = QPushButton("Rastrear objeto…")
+        self.tk_fx = QComboBox()
+        for k, name in (("", "Só rastrear (outro clipe segue)"), ("blur", "Desfocar a região"),
+                        ("pixelate", "Pixelizar a região")):
+            self.tk_fx.addItem(name, k)
+        self.tk_fx.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.tk_fx.setMinimumContentsLength(8)
+        self.tk_amt = self._slider(5, 100)
+        self.tk_grow = self._slider(50, 300)
+        self._tk_base = {}          # tamanho da região marcada, por clipe (o deslizante é relativo a ele)
+        self.tk_clear = QPushButton("Apagar rastreamento")
+        self.tk_follow = QPushButton("Seguir o objeto rastreado na V1")
+        self.tk_follow.setToolTip("Cria keyframes para este clipe acompanhar o objeto rastreado no clipe da V1 "
+                                  "abaixo dele (um nome, uma seta, um selo).")
+        tk.addRow(self.tk_info)
+        tk.addRow("", self.tk_run)
+        tk.addRow("Efeito:", self.tk_fx)
+        tk.addRow("Intensidade:", self.tk_amt)
+        tk.addRow("Tamanho da região:", self.tk_grow)
+        tk.addRow("", self.tk_clear)
+        tk.addRow("", self.tk_follow)
+        self.r_tkfx, self.r_tkamt, self.r_tkgrow = (tk.labelForField(self.tk_fx), tk.labelForField(self.tk_amt),
+                                                   tk.labelForField(self.tk_grow))
+        lay.addWidget(self.track_box)
+
+        # --- multicâmera ---
+        self.mc_box = QGroupBox("Multicâmera")
+        mc = QFormLayout(self.mc_box)
+        self.mc_angle = QComboBox()
+        self.mc_audio = QComboBox()
+        for cb in (self.mc_angle, self.mc_audio):
+            cb.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+            cb.setMinimumContentsLength(8)
+        self.mc_info = QLabel("Durante a reprodução, as teclas 1 a 9 cortam na agulha e trocam de ângulo "
+                              "(veja o painel Ângulos).")
+        self.mc_info.setWordWrap(True)
+        mc.addRow("Ângulo deste trecho:", self.mc_angle)
+        mc.addRow("Som:", self.mc_audio)
+        mc.addRow(self.mc_info)
+        lay.addWidget(self.mc_box)
 
         # --- efeitos de vídeo ---
         self.vfx_box = QGroupBox("Ajustes rápidos de vídeo")
@@ -542,7 +604,20 @@ class Inspector(QScrollArea):
         self.w_sh.changed.connect(lambda v: self._set("wheel_shadows", v))
         self.w_mi.changed.connect(lambda v: self._set("wheel_mids", v))
         self.w_hi.changed.connect(lambda v: self._set("wheel_highs", v))
-        self.q_shape.activated.connect(lambda i: self._set("mask", self.q_shape.itemData(i)))
+        self.q_shape.activated.connect(self._mask_shape)
+        self.q_draw.clicked.connect(lambda: self.win.draw_mask())
+        self.q_inv.toggled.connect(lambda on: self._set("mask_invert", bool(on)))
+        self.cv_ch.currentIndexChanged.connect(lambda i: self.cv.set_channel(self.cv_ch.itemData(i)))
+        self.cv_reset.clicked.connect(self.cv.reset_channel)
+        self.cv.changed.connect(lambda v: self._set("curves", v))
+        self.tk_run.clicked.connect(lambda: self.win.track_clip())
+        self.tk_fx.activated.connect(lambda i: self._set("track_fx", self.tk_fx.itemData(i)))
+        self.tk_amt.valueChanged.connect(C("track_amount", lambda v: v / 100.0))
+        self.tk_grow.valueChanged.connect(self._track_grow)
+        self.tk_clear.clicked.connect(lambda: self._set("track", []))
+        self.tk_follow.clicked.connect(lambda: self.win.follow_track())
+        self.mc_angle.activated.connect(lambda i: self.win.set_clip_angle(self.mc_angle.itemData(i)))
+        self.mc_audio.activated.connect(lambda i: self.win.set_audio_angle(self.mc_audio.itemData(i)))
         self.q_w.valueChanged.connect(C("mask_w", lambda v: v / 100.0))
         self.q_h.valueChanged.connect(C("mask_h", lambda v: v / 100.0))
         self.q_f.valueChanged.connect(C("mask_feather", lambda v: v / 100.0))
@@ -631,7 +706,7 @@ class Inspector(QScrollArea):
         self.title_box.setVisible(is_title)
         self.color_box.setVisible(False)
         for b in (self.motion_box, self.key_box, self.vfx_box, self.afx_box, self.mask_box, self.fx_box,
-                  self.trans_box):
+                  self.trans_box, self.track_box, self.mc_box):
             b.setVisible(False)
         tc = self.trans_clip = (self.project.clip_by_id(self.trans_clip.id)
                                 if self.trans_clip is not None else None)
@@ -716,6 +791,52 @@ class Inspector(QScrollArea):
             self.q_w.setValue(int(round(c.mask_w * 100)))
             self.q_h.setValue(int(round(c.mask_h * 100)))
             self.q_f.setValue(int(round(c.mask_feather * 100)))
+            hand = c.mask == "path"
+            for w in (self.q_w, self.q_h, self.r_qw, self.r_qh):
+                if w is not None:
+                    w.setVisible(not hand)
+            self.q_draw.setVisible(hand)
+            self.q_inv.setVisible(bool(c.mask))
+            self.q_inv.setChecked(bool(c.mask_invert))
+            self.cv.set_curves(c.curves)
+            self.cv.set_channel(self.cv_ch.currentData() or "master")
+            # rastreamento: na V1 rastreia; na sobreposição, segue
+            vid = m.kind == "video"
+            self.track_box.setVisible((in_story and vid) or in_v2)
+            for w in (self.tk_run, self.tk_fx, self.tk_amt, self.tk_grow, self.tk_clear,
+                      self.r_tkfx, self.r_tkamt, self.r_tkgrow):
+                if w is not None:
+                    w.setVisible(in_story and vid)
+            self.tk_follow.setVisible(in_v2)
+            has = bool(c.track)
+            for w in (self.tk_fx, self.tk_amt, self.tk_grow, self.tk_clear):
+                w.setEnabled(has)
+            self.tk_fx.setCurrentIndex(max(0, self.tk_fx.findData(c.track_fx)))
+            self.tk_amt.setValue(int(round(c.track_amount * 100)))
+            g0 = self._tk_base.setdefault(c.id, (c.track_w, c.track_h))
+            self.tk_grow.setValue(int(round(100 * c.track_w / max(1e-6, g0[0]))))
+            if in_story:
+                self.tk_info.setText(
+                    (f"Objeto rastreado: {len(c.track)} pontos, de {c.track[0]['t']:.1f} s a {c.track[-1]['t']:.1f} s "
+                     "da fonte.") if has else
+                    "Marque um objeto (rosto, placa, bola…) e o Directeur o acompanha do início ao fim do clipe.")
+            else:
+                self.tk_info.setText("Faz este clipe acompanhar um objeto rastreado no clipe da V1 abaixo dele.")
+            # multicâmera
+            angs = model.mc_angles(p, c)
+            self.mc_box.setVisible(bool(angs))
+            if angs:
+                self.mc_angle.clear()
+                self.mc_audio.clear()
+                self.mc_audio.addItem("Do ângulo ativo", -1)
+                for k, a in enumerate(angs):
+                    mm = p.media.get(a["media_id"])
+                    nm = mm.name if mm else "?"
+                    self.mc_angle.addItem(f"{k + 1}: {nm}", k)
+                    self.mc_audio.addItem(f"Sempre do ângulo {k + 1} ({nm})", k)
+                self.mc_angle.setCurrentIndex(max(0, self.mc_angle.findData(c.mc_angle)))
+                g = p.multicam.get(c.mc_group, {})
+                self.mc_audio.setCurrentIndex(max(0, self.mc_audio.findData(g.get("audio_angle", -1))))
             self.w_sh.set_rgb(c.wheel_shadows)
             self.w_mi.set_rgb(c.wheel_mids)
             self.w_hi.set_rgb(c.wheel_highs)
@@ -833,6 +954,23 @@ class Inspector(QScrollArea):
         if c is None or self._loading:
             return
         self._apply((c.id, attr), lambda: setattr(c, attr, value))
+
+    def _mask_shape(self, i):
+        k = self.q_shape.itemData(i)
+        self._set("mask", k)
+        c = self.clip
+        if k == "path" and c is not None and len(getattr(c, "mask_points", [])) < 3:
+            self.win.draw_mask()
+        self.refresh()
+
+    def _track_grow(self, v):
+        """Aumenta ou diminui a região do efeito em volta do objeto (não refaz o rastreamento)."""
+        c = self.clip
+        if c is None or self._loading or not c.track:
+            return
+        base = self._tk_base.setdefault(c.id, (c.track_w, c.track_h))
+        self._apply((c.id, "track_grow"), lambda: (setattr(c, "track_w", base[0] * v / 100.0),
+                                                   setattr(c, "track_h", base[1] * v / 100.0)))
 
     def _set_proj(self, attr, value):
         self._apply(("proj", attr), lambda: setattr(self.project, attr, value))
@@ -1154,6 +1292,159 @@ class Inspector(QScrollArea):
 from .ui.exportdlg import ExportDialog  # noqa: E402
 
 
+def run_busy(parent, label, fn, maximum=0):
+    """Roda fn(state) numa thread mostrando progresso; state["n"] avança, state["cancel"] cancela.
+    Retorna (resultado, erro)."""
+    import threading
+    import time
+    from .qt.QtWidgets import QProgressDialog
+    state = {"n": 0, "cancel": False, "result": None, "error": None}
+
+    def work():
+        try:
+            state["result"] = fn(state)
+        except Exception as ex:          # mostrado ao usuário
+            state["error"] = ex
+    th = threading.Thread(target=work, daemon=True)
+    dlg = QProgressDialog(label, "Cancelar", 0, maximum, parent)
+    dlg.setWindowModality(Qt.WindowModal)
+    dlg.setMinimumDuration(300)
+    th.start()
+    while th.is_alive():
+        QApplication.processEvents()
+        if maximum:
+            dlg.setValue(min(maximum - 1, state["n"]))
+        if dlg.wasCanceled():
+            state["cancel"] = True
+        time.sleep(0.03)
+    dlg.close()
+    if state["cancel"]:
+        return None, None
+    return state["result"], state["error"]
+
+
+def grab_frame(m, src_t):
+    """QPixmap do quadro da mídia no tempo da fonte."""
+    from .ui.angles import grab_still
+    out = os.path.join(tempfile.gettempdir(), f"directeur-quadro-{os.getpid()}.png")
+    if grab_still(m, src_t, out):
+        pm = QPixmap(out)
+        try:
+            os.remove(out)
+        except OSError:
+            pass
+        return pm
+    return QPixmap()
+
+
+class MaskDialog(QDialog):
+    """Desenhar a máscara à mão sobre o quadro do clipe."""
+
+    def __init__(self, parent, pixmap, points):
+        super().__init__(parent)
+        self.setWindowTitle("Desenhar máscara")
+        lay = QVBoxLayout(self)
+        tip = QLabel("Clique para criar pontos ao redor da área que deve aparecer. Arraste um ponto "
+                     "para movê-lo; o botão direito apaga. A forma é fechada e suavizada.")
+        tip.setWordWrap(True)
+        lay.addWidget(tip)
+        self.canvas = FrameCanvas(pixmap, "poly")
+        self.canvas.points = [list(pt) for pt in points]
+        lay.addWidget(self.canvas, 1)
+        bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        bb.button(QDialogButtonBox.Cancel).setText("Cancelar")
+        clear = bb.addButton("Limpar", QDialogButtonBox.ResetRole)
+        clear.clicked.connect(lambda: (self.canvas.points.clear(), self.canvas.update()))
+        bb.accepted.connect(self.accept)
+        bb.rejected.connect(self.reject)
+        lay.addWidget(bb)
+        scr = QApplication.primaryScreen()
+        g = scr.availableGeometry() if scr else None
+        self.resize(min(820, int(g.width() * 0.9)) if g else 820, min(560, int(g.height() * 0.9)) if g else 560)
+
+
+class TrackDialog(QDialog):
+    """Marcar o objeto a rastrear."""
+
+    def __init__(self, parent, pixmap, clip):
+        super().__init__(parent)
+        self.setWindowTitle("Rastrear objeto")
+        lay = QVBoxLayout(self)
+        tip = QLabel("Arraste um retângulo em volta do objeto (rosto, placa, bola…). O Directeur "
+                     "acompanha o objeto do início ao fim do clipe, a partir deste quadro.")
+        tip.setWordWrap(True)
+        lay.addWidget(tip)
+        self.canvas = FrameCanvas(pixmap, "rect")
+        if clip.track:
+            self.canvas.path_points = [(k["x"], k["y"]) for k in clip.track]
+        lay.addWidget(self.canvas, 1)
+        h = QHBoxLayout()
+        h.addWidget(QLabel("Depois de rastrear:"))
+        self.fx = QComboBox()
+        for k, name in (("blur", "Desfocar a região"), ("pixelate", "Pixelizar a região"),
+                        ("", "Só rastrear (para outro clipe seguir)")):
+            self.fx.addItem(name, k)
+        self.fx.setCurrentIndex(max(0, self.fx.findData(clip.track_fx or "blur")))
+        h.addWidget(self.fx, 1)
+        lay.addLayout(h)
+        bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        bb.button(QDialogButtonBox.Ok).setText("Rastrear")
+        bb.button(QDialogButtonBox.Cancel).setText("Cancelar")
+        bb.accepted.connect(self._ok)
+        bb.rejected.connect(self.reject)
+        lay.addWidget(bb)
+        scr = QApplication.primaryScreen()
+        g = scr.availableGeometry() if scr else None
+        self.resize(min(820, int(g.width() * 0.9)) if g else 820, min(600, int(g.height() * 0.9)) if g else 600)
+
+    def _ok(self):
+        if self.canvas.box() is None:
+            QMessageBox.information(self, APP_NAME, "Marque o objeto arrastando um retângulo sobre o quadro.")
+            return
+        self.accept()
+
+
+class MulticamDialog(QDialog):
+    """Criar um clipe multicâmera a partir de vídeos da biblioteca."""
+
+    def __init__(self, parent, items):
+        super().__init__(parent)
+        from .qt.QtWidgets import QListWidget, QListWidgetItem, QAbstractItemView, QLineEdit
+        self.setWindowTitle("Criar clipe multicâmera")
+        f = QFormLayout(self)
+        f.addRow(QLabel("Ângulos (arraste para mudar a ordem das teclas 1, 2, 3…):"))
+        self.lst = QListWidget()
+        self.lst.setDragDropMode(QAbstractItemView.InternalMove)
+        for m in items:
+            it = QListWidgetItem(m.name)
+            it.setData(Qt.UserRole, m.id)
+            self.lst.addItem(it)
+        self.lst.setMaximumHeight(160)
+        f.addRow(self.lst)
+        self.name = QLineEdit("Multicâmera")
+        f.addRow("Nome:", self.name)
+        self.sync = QComboBox()
+        self.sync.addItem("Pelo som (recomendado)", "audio")
+        self.sync.addItem("Pelo início dos arquivos", "start")
+        f.addRow("Sincronizar:", self.sync)
+        self.audio = QComboBox()
+        self.audio.addItem("Do ângulo ativo", -1)
+        for k, m in enumerate(items):
+            self.audio.addItem(f"Sempre do ângulo {k + 1} ({m.name})", k)
+        self.audio.setCurrentIndex(1)
+        f.addRow("Som:", self.audio)
+        bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        bb.button(QDialogButtonBox.Ok).setText("Criar")
+        bb.button(QDialogButtonBox.Cancel).setText("Cancelar")
+        bb.accepted.connect(self.accept)
+        bb.rejected.connect(self.reject)
+        f.addRow(bb)
+        responsive_form(f, 360)
+
+    def media_ids(self):
+        return [self.lst.item(i).data(Qt.UserRole) for i in range(self.lst.count())]
+
+
 class VoiceDialog(QDialog):
     """Grava narração do microfone com o FFmpeg (PulseAudio/ALSA no Linux, OSS no FreeBSD)."""
 
@@ -1375,11 +1666,14 @@ class MainWindow(QMainWindow):
         self.titles_panel = self._build_titles_panel()
         self._build_scopes()
         from .ui.mixer import Mixer
+        from .ui.angles import AnglesPanel
         self.mixer = Mixer(self)
+        self.angles_panel = AnglesPanel(self)
+        self.angles_panel.angleClicked.connect(self.cut_to_angle)
         self.shell = Shell({"library": lib, "viewer": vw, "timeline": self.timeline,
                             "effects": self.fx_video, "transitions": self.fx_trans, "audiofx": self.fx_audio,
                             "titles": self.titles_panel, "inspector": self.inspector,
-                            "scopes": self.scopes_panel, "mixer": self.mixer})
+                            "scopes": self.scopes_panel, "mixer": self.mixer, "angles": self.angles_panel})
         self.shell.modeChanged.connect(self._mode_changed)
         self.shell.menuRequested.connect(self._micro_menu)
         self.setCentralWidget(self.shell)
@@ -1494,6 +1788,15 @@ class MainWindow(QMainWindow):
         self.proxy_act.setCheckable(True)
         self.proxy_act.setChecked(self.use_proxies)
         self._act(md, "Remover mídia não usada da biblioteca", self.remove_unused)
+        md.addSeparator()
+        self._act(md, "Criar clipe multicâmera…", self.create_multicam, "Ctrl+Alt+M")
+        self._act(md, "Painel de ângulos", lambda: self.shell.show_panel("angles"))
+        ang = md.addMenu("Cortar para o ângulo")
+        for k in range(1, 10):
+            self._act(ang, f"Ângulo {k}", lambda _=False, k=k: self.cut_to_angle(k - 1), str(k))
+        self._act(md, "Rastrear objeto no clipe…", self.track_clip, "Ctrl+Alt+T")
+        self._act(md, "Seguir o objeto rastreado", self.follow_track)
+        self._act(md, "Desenhar máscara à mão…", self.draw_mask)
         md.addSeparator()
         self._act(md, "Gravar narração…", self.record_voice, "Ctrl+Shift+R")
 
@@ -1652,6 +1955,7 @@ class MainWindow(QMainWindow):
         self.update_title()
         self.inspector.refresh()
         self.mixer.rebuild()
+        self.angles_panel.refresh()
         self.tl.update()
         self.timeline.sync_scroll()
         if not self.viewer.playing:
@@ -1962,6 +2266,170 @@ class MainWindow(QMainWindow):
                      lambda: mediamod.measure_loudness(m, c.src_in, c.span,
                                                        min(c.audio_stream, max(0, m.audio_streams - 1))),
                      done)
+
+    # ---------- multicâmera, rastreamento e máscara à mão (vindos da linha 0.5.0 de 07/12) ----------
+    def _clip_lt(self, c):
+        return self.clip_local_time(c) if hasattr(self, "clip_local_time") else 0.0
+
+    def draw_mask(self):
+        c = self.selected_clip()
+        if c is None or isinstance(c, model.Title) or c not in self.project.overlay:
+            self.statusBar().showMessage("Selecione um clipe numa trilha de sobreposição (V2 em diante).", 4000)
+            return
+        m = self.project.media[c.media_id]
+        pm = grab_frame(m, model.source_time(c, self._clip_lt(c)) if m.kind != "image" else 0)
+        dlg = MaskDialog(self, pm, c.mask_points)
+        if dlg.exec_() != QDialog.Accepted:
+            return
+        pts = dlg.canvas.points
+        self.history.push()
+        c.mask_points = [list(pt) for pt in pts]
+        c.mask = "path" if len(pts) >= 3 else ("" if c.mask == "path" else c.mask)
+        self.on_edited()
+
+    def track_clip(self):
+        c = self.selected_clip()
+        if c is None or isinstance(c, model.Title) or c not in self.project.storyline or \
+                self.project.media[c.media_id].kind != "video":
+            self.statusBar().showMessage("Selecione um clipe de vídeo da trilha V1.", 4000)
+            return
+        try:
+            from . import analysis
+            analysis._np()
+        except Exception as ex:
+            QMessageBox.warning(self, APP_NAME, str(ex))
+            return
+        m = self.project.media[c.media_id]
+        st = model.source_time(c, self._clip_lt(c))
+        dlg = TrackDialog(self, grab_frame(m, st), c)
+        if dlg.exec_() != QDialog.Accepted:
+            return
+        box = dlg.canvas.box()
+        fxk = dlg.fx.currentData()
+        total = int((c.src_out - c.src_in) * analysis.TRACK_FPS) + 2
+
+        def work(state):
+            def prog(n):
+                state["n"] += 1
+            return analysis.track_region(m, c.src_in, c.src_out, box, m.width, m.height,
+                                         start_at=st, progress=prog, cancel=lambda: state["cancel"])
+        pts, err = run_busy(self, "Rastreando o objeto…", work, total)
+        if err is not None:
+            QMessageBox.warning(self, APP_NAME, f"O rastreamento falhou:\n{err}")
+            return
+        if not pts:
+            return
+        self.history.push()
+        c.track = pts
+        c.track_w, c.track_h = box[2], box[3]
+        c.track_fx = fxk
+        self.inspector._tk_base.pop(c.id, None)
+        self.on_edited()
+        self.statusBar().showMessage(f"Objeto rastreado em {len(pts)} pontos.", 5000)
+
+    def follow_track(self):
+        c = self.selected_clip()
+        if c is None or isinstance(c, model.Title) or c not in self.project.overlay:
+            self.statusBar().showMessage("Selecione o clipe de sobreposição que deve seguir o objeto.", 4000)
+            return
+        src = None
+        mid = c.start + c.duration / 2
+        for v, s0 in self.project.storyline_layout():
+            if v.track and s0 < c.start + c.duration and s0 + v.duration > c.start:
+                if src is None or s0 <= mid < s0 + v.duration:
+                    src = v
+        if src is None:
+            QMessageBox.information(self, APP_NAME, "Nenhum clipe da V1 sob este clipe tem objeto rastreado.\n"
+                                                    "Selecione o clipe da V1 e use Mídia → Rastrear objeto.")
+            return
+        self.history.push()
+        n = model.follow_track(self.project, c, src)
+        if not n:
+            self.history.discard_last()
+            return
+        self.on_edited()
+        self.statusBar().showMessage(f"{n} keyframes criados: o clipe segue o objeto.", 5000)
+
+    def create_multicam(self):
+        items = [self.project.media[it.data(Qt.UserRole)] for it in self.library.selectedItems()]
+        items = [m for m in items if m.kind == "video"]
+        if len(items) < 2:
+            QMessageBox.information(self, APP_NAME, "Selecione na biblioteca dois ou mais vídeos gravados ao "
+                                                    "mesmo tempo (Ctrl+clique) e tente de novo.")
+            return
+        dlg = MulticamDialog(self, items)
+        if dlg.exec_() != QDialog.Accepted:
+            return
+        ids = dlg.media_ids()
+        mitems = [self.project.media[i] for i in ids]
+        shifts = [0.0] * len(ids)
+        if dlg.sync.currentData() == "audio":
+            from . import analysis
+
+            def work(state):
+                return analysis.sync_by_audio(mitems, lambda k, n: state.__setitem__("n", k))
+            res, err = run_busy(self, "Sincronizando os ângulos pelo som…", work, len(mitems))
+            if err is not None:
+                QMessageBox.warning(self, APP_NAME, f"Não foi possível sincronizar pelo som:\n{err}")
+                return
+            if res is None:
+                return
+            shifts, confs = res
+            weak = [k + 1 for k, cf in enumerate(confs) if cf < 0.15]
+            if weak:
+                QMessageBox.information(self, APP_NAME, "A sincronização ficou incerta para o(s) ângulo(s) "
+                                        + ", ".join(map(str, weak)) + ". Confira na prévia.")
+        self.history.push()
+        gid = model.make_multicam(self.project, ids, shifts, dlg.name.text().strip() or "Multicâmera",
+                                  dlg.audio.currentData())
+        c = model.multicam_clip(self.project, gid, 0)
+        self.project.storyline.insert(model.storyline_index_at(self.project, self.tl.playhead), c)
+        self.tl.select(c.id)
+        self.on_edited()
+        self.shell.show_panel("angles")
+        self.angles_panel.refresh()
+        self.statusBar().showMessage("Clipe multicâmera criado. Reproduza e tecle 1, 2, 3… para trocar de ângulo.",
+                                     8000)
+
+    def cut_to_angle(self, k):
+        t = self.viewer.current_time() if self.viewer.playing else self.tl.playhead
+        hit = next(((c, s0) for c, s0 in self.project.storyline_layout()
+                    if s0 - 1e-6 <= t < s0 + c.duration and c.mc_group), None)
+        if hit is None:
+            self.statusBar().showMessage("Não há clipe multicâmera sob a agulha.", 3000)
+            return
+        if k >= len(model.mc_angles(self.project, hit[0])):
+            return
+        self.history.push()
+        c = model.cut_to_angle(self.project, t, k)
+        if c is None:
+            self.history.discard_last()
+            self.statusBar().showMessage(f"O ângulo {k + 1} não tem imagem neste ponto.", 3000)
+            return
+        self.on_edited()
+        self.statusBar().showMessage(f"Ângulo {k + 1}", 1500)
+
+    def set_clip_angle(self, k):
+        c = self.selected_clip()
+        if c is None or k is None or not getattr(c, "mc_group", "") or c.mc_angle == k:
+            return
+        self.history.push()
+        if not model.switch_angle(self.project, c, k):
+            self.history.discard_last()
+            QMessageBox.information(self, APP_NAME, f"O ângulo {k + 1} não cobre todo o trecho deste clipe.\n"
+                                    "Use as teclas 1 a 9 com a agulha no ponto da troca.")
+            self.inspector.refresh()
+            return
+        self.on_edited()
+
+    def set_audio_angle(self, k):
+        c = self.selected_clip()
+        g = self.project.multicam.get(getattr(c, "mc_group", "") or "") if c is not None else None
+        if g is None or g.get("audio_angle", -1) == k:
+            return
+        self.history.push()
+        g["audio_angle"] = k
+        self.on_edited()
 
     def import_folder(self):
         d = QFileDialog.getExistingDirectory(self, "Importar pasta",

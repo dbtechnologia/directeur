@@ -1,6 +1,6 @@
-# Directeur 0.6.1
+# Directeur 0.7.0
 
-Directeur 0.6.1 — código-fonte e pacotes pouOS da entrega de 25/12/2026.
+Directeur 0.7.0 — código-fonte e pacotes pouOS da entrega de 26/12/2026.
 Editor de vídeo não linear do pouOS. Também roda no FreeBSD, no Debian e no Ubuntu (i386 e x86_64), com Python 3,
 Qt 6 ou Qt 5 e FFmpeg.
 
@@ -8,21 +8,25 @@ Qt 6 ou Qt 5 e FFmpeg.
 
 | Pasta | Conteúdo |
 |---|---|
-| `directeur/`, `data/`, `docs/`, `tests/` | Código-fonte do programa, na versão em vigor no pouOS 1.0 (a 0.6.0 com os caches de sistema da rodada de 16/12) mais as correções desta entrega. |
+| `directeur/`, `data/`, `docs/`, `tests/` | Código-fonte do programa. Parte da versão em vigor no pouOS 1.0 (a 0.6.0 com os caches de sistema da rodada de 16/12) e junta a ela os recursos da outra linha 0.5.0, de 07/12: multicâmera, rastreamento de movimento, máscaras desenhadas à mão e curvas de cor. |
 | `pacotes/freebsd15-amd64/` | Pacote `.pkg` para o **pouOS 1.0, 64 bits** (FreeBSD 15.1, Plasma, PyQt6) e o índice do repositório pkg dessa edição. |
 | `pacotes/freebsd14-i386/` | Pacote `.pkg` para o **pouOS Légère, 32 bits** (FreeBSD 14.5, XFCE, PyQt5) e o índice do repositório pkg dessa edição. |
 | `pouos/` | Gerador dos pacotes (`gerar-pacotes.py`), caches de sistema de cada edição e as listas de pacotes do pouOS usadas para fixar as versões das dependências. |
 | `entrega/` | Instalador (`instalar-pouos.sh`) e manifesto de cada entrega (`manifeste-DDMM.txt`: parte, arquivo, bytes, SHA-256). |
 | `rodada-DDMM/` | Notas de cada rodada: pedidos com horário, causas medidas e correções, o que não foi testado, pendências. |
 | `packaging/` | Pacote `.deb` (Debian/Ubuntu) e port do FreeBSD. |
-| `historico/` | Entregas anteriores, guardadas como chegaram (0.5.0). |
+| `historico/` | Todas as entregas anteriores, guardadas como chegaram: Tesoura 0.4.0, Ciseaux 0.5.0, as duas linhas da 0.5.0 e a 0.6.0, com capturas, linha do tempo das rodadas (`historico/LEIA-ME.md`) e manifesto SHA-256. |
+| `CLAUDE.md` | Regras de trabalho deste repositório, lidas por toda sessão do Claude. |
 
 ## O que não está aqui (e por quê)
 
 - As dependências (Python 3.12, PyQt, Qt Multimedia, FFmpeg, plugins frei0r, LADSPA e LV2): são pacotes oficiais do
   FreeBSD, já instalados nas duas edições do pouOS 1.0 e listados em `pouos/pacotes-pouos/`.
 - O bytecode (`.pyc`): é gerado na instalação pelo próprio pacote, no mesmo modo da ISO (hash sem verificação).
-- O `.deb` e o código compactado da 0.6.1: saem de `make deb` e do port; a entrega para o pouOS é o `.pkg`.
+- A gravação de narração da linha 0.5.0 de 07/12: a linha atual já tem a sua, então ela não foi copiada. Os
+  outros recursos daquela linha (as três trilhas de sobreposição, por exemplo) já estavam cobertos aqui, com
+  trilhas dinâmicas até V16.
+- O `.deb` e o código compactado da 0.7.0: saem de `make deb` e do port; a entrega para o pouOS é o `.pkg`.
 
 ## Instalar ou atualizar no pouOS
 
@@ -34,8 +38,8 @@ O instalador reconhece a edição (64 ou 32 bits) e instala o pacote certo. Se u
 sistema, inclusive a 0.6.0 da ISO, ele a substitui. Para conferir um pacote antes:
 
 ```sh
-pkg info -F pacotes/freebsd15-amd64/All/directeur-0.6.1.pkg
-sha256 pacotes/*/All/directeur-0.6.1.pkg     # compare com entrega/manifeste-2512.txt
+pkg info -F pacotes/freebsd15-amd64/All/directeur-0.7.0.pkg
+sha256 pacotes/*/All/directeur-0.7.0.pkg     # compare com entrega/manifeste-2612.txt
 ```
 
 ## Gerar os pacotes
@@ -76,7 +80,22 @@ python3 pouos/gerar-pacotes.py --pkg /opt/pkg292/sbin/pkg   # no Linux (veja pou
   karaokê, bitcrusher, auto-pan. Os plugins são testados automaticamente, e os incompatíveis ficam ocultos.
 - **Cor e imagem**: brilho, contraste, saturação, gama, rodas de cor, temperatura, matiz, LUT .cube e escopos
   (forma de onda, parada RGB, vetorscópio, histograma).
-- **Composição**: keyframes de posição e escala com interpolação suave, keyframes de volume, chroma key e máscaras.
+- **Multicâmera**:
+  - sincroniza os ângulos pelo som ou pelo início dos arquivos;
+  - o painel Ângulos mostra uma miniatura de cada ângulo na agulha;
+  - um clique ou as teclas 1 a 9 cortam ao vivo durante a reprodução;
+  - o som pode vir sempre do mesmo ângulo (o microfone principal); onde esse ângulo não cobre, vale o som do
+    próprio trecho;
+  - no inspetor, dá para trocar o ângulo de um trecho inteiro.
+- **Rastreamento de movimento**:
+  - marque um objeto num quadro e o Directeur o acompanha do início ao fim do clipe;
+  - a região pode ser desfocada ou pixelizada (rostos, placas), com intensidade e tamanho ajustáveis;
+  - um título, uma seta ou um selo na sobreposição pode seguir o objeto, com keyframes criados sozinhos.
+- **Máscaras**: elipse, retângulo, retângulo arredondado ou desenhada à mão (pontos suavizados), com borda suave e
+  inversão.
+- **Cor**: brilho, contraste, saturação, gama, rodas de sombras, meios-tons e luzes, e editor visual de curvas
+  (geral, vermelho, verde e azul).
+- **Composição**: keyframes de posição e escala com interpolação suave, keyframes de volume e chroma key.
   Câmera lenta com repetição de quadros, mistura suave ou interpolação de movimento.
 - **Títulos e legendas**: modelos, animações (subir, entrar pelos lados, créditos rolando), SRT (importar e
   exportar) e legendas automáticas da fala com whisper.cpp, offline.
@@ -115,7 +134,7 @@ python3 pouos/gerar-pacotes.py --pkg /opt/pkg292/sbin/pkg   # no Linux (veja pou
   que o repositório pkg do Directeur estiver ativo no sistema, as versões novas chegam pela Boutique e pela janela de
   atualizações.
 - **FreeBSD**: o port em `packaging/freebsd/multimedia/directeur`, ou `sudo sh install.sh`.
-- **Debian / Ubuntu**: `sudo apt install ./directeur_0.6.1_all.deb` (substitui os pacotes antigos `ciseaux` e `tesoura`), ou
+- **Debian / Ubuntu**: `sudo apt install ./directeur_0.7.0_all.deb` (substitui os pacotes antigos `ciseaux` e `tesoura`), ou
   `sudo sh install.sh`.
 - **Sem instalar**: `make run`.
 
@@ -124,7 +143,8 @@ Projetos de versões anteriores (`.ciseaux` e `.tesoura`) abrem normalmente.
 ## Testes
 
 `make test` gera mídia sintética e exercita edição, efeitos, plugins, trechos da prévia e exportação.
-`tests/test_pouos.py` testa a integração com o pouOS: a camada PyQt6→PyQt5 da edição de 32 bits e os caches de
+`tests/test_v07.py` testa multicâmera (sincronia pelo som, corte, som de um ângulo fixo), rastreamento (seguir,
+desfocar, pixelizar), máscara à mão e curvas. `tests/test_pouos.py` testa a integração com o pouOS: a camada PyQt6→PyQt5 da edição de 32 bits e os caches de
 sistema.
 `tests/test_v06.py` testa também:
 

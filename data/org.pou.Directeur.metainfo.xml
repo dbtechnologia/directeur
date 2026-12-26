@@ -29,6 +29,13 @@
   <supports><control>pointing</control><control>keyboard</control></supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.7.0" date="2026-12-26">
+      <description>
+        <p xml:lang="pt_BR">Multicâmera sincronizada pelo som, com painel de ângulos e corte ao vivo pelas teclas 1 a 9;
+        rastreamento de movimento para desfocar ou pixelizar rostos e placas e para um título seguir um objeto;
+        máscaras desenhadas à mão; editor visual de curvas de cor.</p>
+      </description>
+    </release>
     <release version="0.6.1" date="2026-12-25">
       <description>
         <p xml:lang="pt_BR">Integração com o pouOS 1.0: a edição de 32 bits volta a ter o player da prévia, os caches

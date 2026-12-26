@@ -623,6 +623,11 @@ class TimelineView(QWidget):
         p.setPen(QColor("#fff"))
         p.setFont(f)
         label = c.label or m.name
+        if getattr(c, "mc_group", ""):
+            g = self.project.multicam.get(c.mc_group)
+            label = f"[{c.mc_angle + 1}] " + (g["name"] + " · " if g and not T.tiny else "") + label
+        if getattr(c, "track", None):
+            label += "  ◎"
         if abs(c.volume - 1.0) > 0.01:
             label += f"  {int(c.volume * 100)}%"
         if abs(c.speed - 1.0) > 0.001:

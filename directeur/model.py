@@ -9,6 +9,7 @@ IMAGE_DEFAULT_DURATION = 5.0
 MIN_CLIP = 0.1          # duração mínima de um clipe (s)
 AUDIO_LANES = 2         # trilhas de áudio padrão de um projeto novo (A1, A2)
 MAX_TRACKS = 16
+CURVE_CHANNELS = ("master", "r", "g", "b")
 TITLE_DEFAULT_DURATION = 4.0
 TRANSITIONS = [  # (id do xfade do FFmpeg, nome)
     ("fade", "Dissolver"), ("fadeblack", "Passar pelo preto"), ("fadewhite", "Passar pelo branco"),
@@ -101,6 +102,9 @@ class Clip:
                  mask="", mask_w=0.8, mask_h=0.8, mask_feather=0.05,
                  effects=None, transition_params=None, label="", color="",
                  fit="", channels="stereo", audio_stream=0, slowmo="none",
+                 mask_points=None, mask_invert=False, curves=None,
+                 track=None, track_w=0.15, track_h=0.15, track_fx="", track_amount=0.5,
+                 mc_group="", mc_angle=0,
                  id=None):
         self.id = id or new_id()
         self.media_id = media_id
@@ -168,6 +172,20 @@ class Clip:
         self.channels = channels              # stereo | left | right | mono | swap
         self.audio_stream = audio_stream      # faixa de áudio da fonte (0 = primeira)
         self.slowmo = slowmo                  # none | blend | flow  (suavização em câmera lenta)
+        # máscara desenhada à mão (mask == "path"): [[x, y], ...] em 0..1 do quadro do clipe
+        self.mask_points = [list(map(float, pt)) for pt in (mask_points or [])]
+        self.mask_invert = bool(mask_invert)
+        # curvas de cor: {"master"|"r"|"g"|"b": [[x, y], ...]} em 0..1
+        self.curves = {k: [list(map(float, pt)) for pt in v]
+                       for k, v in (curves or {}).items() if k in CURVE_CHANNELS and v}
+        # rastreamento de movimento: [{"t": tempo NA FONTE (s), "x", "y"}], centro em 0..1
+        self.track = [dict(k) for k in (track or [])]
+        self.track_w, self.track_h = track_w, track_h
+        self.track_fx = track_fx                 # "" | blur | pixelate
+        self.track_amount = track_amount         # 0..1
+        # multicâmera: grupo em project.multicam e ângulo ativo
+        self.mc_group = mc_group
+        self.mc_angle = mc_angle
 
     @property
     def span(self):
@@ -186,6 +204,9 @@ class Clip:
     def has_wheels(self):
         return any(abs(v) > 1e-3 for v in self.wheel_shadows + self.wheel_mids + self.wheel_highs)
 
+    def has_curves(self):
+        return any(not _identity_curve(v) for v in self.curves.values())
+
     def active_effects(self, kind=None):
         from .effects import get as _get
         out = []
@@ -199,7 +220,8 @@ class Clip:
         return out
 
     def has_effects(self):
-        return bool(self.has_color() or self.has_wheels() or self.mask or self.effects or self.stabilize or self.denoise or self.sharpen > 0.01 or
+        return bool(self.has_color() or self.has_wheels() or self.has_curves() or (self.track_fx and self.track) or
+                    self.mask or self.effects or self.stabilize or self.denoise or self.sharpen > 0.01 or
                     self.blur > 0.01 or self.vignette or abs(self.temperature) > 0.01 or
                     abs(self.hue) > 0.5 or self.lut or self.reverse or self.chroma)
 
@@ -226,6 +248,10 @@ class Clip:
     @classmethod
     def from_dict(cls, d):
         return _from_dict(cls, d)
+
+
+def _identity_curve(pts):
+    return all(abs(x - y) < 1e-3 for x, y in pts)
 
 
 def ease_fn(x, ease):
@@ -317,6 +343,7 @@ class Project:
         self.master_gain = 0.0   # dB
         self.loudness = None     # alvo de loudness na exportação (LUFS) ou None
         self.bg_color = "#000000"
+        self.multicam = {}       # id -> {"id", "name", "angles": [{"media_id", "shift"}], "audio_angle"}
 
     # ---------- geometria da linha do tempo ----------
     def storyline_layout(self):
@@ -451,6 +478,7 @@ class Project:
                           sample_rate=self.sample_rate, master_gain=self.master_gain,
                           loudness=self.loudness, bg_color=self.bg_color),
             tracks=self.tracks,
+            multicam=list(self.multicam.values()),
             media=[m.to_dict() for m in self.media.values()],
             storyline=[c.to_dict() for c in self.storyline],
             audio=[c.to_dict() for c in self.audio],
@@ -477,6 +505,7 @@ class Project:
         self.overlay = [Clip.from_dict(c) for c in d.get("overlay", [])]
         self.ducking = bool(s.get("ducking", False))
         self.tracks = dict(d.get("tracks", {}))
+        self.multicam = {g["id"]: dict(g) for g in d.get("multicam", [])}
         self.video_tracks = int(s.get("video_tracks", 1))
         self.audio_tracks = int(s.get("audio_tracks", AUDIO_LANES))
         self.fit_mode = s.get("fit_mode", "fit")
@@ -714,6 +743,7 @@ def subproject(project, a, b):
     sub.fit_mode, sub.sample_rate, sub.bg_color = project.fit_mode, project.sample_rate, project.bg_color
     sub.master_gain, sub.loudness = project.master_gain, None   # loudness da mixagem só na exportação
     sub.tracks = project.tracks
+    sub.multicam = project.multicam
     sub.video_tracks, sub.audio_tracks = project.video_tracks, project.audio_tracks
     total = project.duration()
     sub.fade_in = project.fade_in if a <= 1e-6 else 0.0
@@ -814,3 +844,184 @@ def aspect_label(w, h):
         return known[(a, b)]
     r = w / float(h)
     return f"{r:.2f}:1"
+
+
+# ---------- multicâmera (vinda da linha 0.5.0 de 07/12) ----------
+
+def mc_angles(project, c):
+    g = project.multicam.get(getattr(c, "mc_group", "") or "")
+    return g["angles"] if g else []
+
+
+def make_multicam(project, media_ids, shifts, name="Multicâmera", audio_angle=0):
+    """Cria um grupo multicâmera. shifts[k]: tempo do grupo = tempo da mídia k + shift."""
+    gid = new_id()
+    base = min(shifts)
+    angles = [dict(media_id=m, shift=round(s - base, 4)) for m, s in zip(media_ids, shifts)]
+    project.multicam[gid] = dict(id=gid, name=name, angles=angles, audio_angle=audio_angle)
+    return gid
+
+
+def multicam_clip(project, gid, angle=0):
+    """Clipe da V1 que cobre o trecho em que o ângulo escolhido existe."""
+    g = project.multicam[gid]
+    a = g["angles"][angle]
+    m = project.media[a["media_id"]]
+    return Clip(m.id, 0.0, max(m.duration, MIN_CLIP), mc_group=gid, mc_angle=angle)
+
+
+def angle_range(project, c, angle):
+    """(src_in, src_out) do clipe c se ele trocasse para o ângulo dado, ou None se não couber."""
+    angs = mc_angles(project, c)
+    if not angs or not (0 <= angle < len(angs)):
+        return None
+    cur, new = angs[c.mc_angle], angs[angle]
+    delta = cur["shift"] - new["shift"]
+    ni, no = c.src_in + delta, c.src_out + delta
+    m = project.media.get(new["media_id"])
+    if m is None or ni < -1e-3 or no > m.duration + 1e-3:
+        return None
+    return max(0.0, ni), min(m.duration, no)
+
+
+def switch_angle(project, c, angle):
+    r = angle_range(project, c, angle)
+    if r is None:
+        return False
+    c.src_in, c.src_out = r
+    c.media_id = mc_angles(project, c)[angle]["media_id"]
+    c.mc_angle = angle
+    c.track = []          # o rastreamento era da imagem do outro ângulo
+    return True
+
+
+def cut_to_angle(project, t, angle):
+    """Corta a V1 em t e põe o pedaço da direita no ângulo dado (edição ao vivo)."""
+    lay = project.storyline_layout()
+    hit = next(((c, s) for c, s in lay if s - 1e-6 <= t < s + c.duration and c.mc_group), None)
+    if hit is None:
+        return None
+    c, s = hit
+    if t - s > MIN_CLIP:
+        blade(project, t, only_storyline=True)
+        lay = project.storyline_layout()
+        c = next(cc for cc, ss in lay if abs(ss - t) < 1e-3 and cc.mc_group)
+    if c.mc_angle == angle:
+        return c
+    if angle_range(project, c, angle) is None and not c.reverse:
+        # o ângulo novo acaba antes do clipe: corta onde ele acaba e troca só o começo
+        angs = mc_angles(project, c)
+        if not (0 <= angle < len(angs)):
+            return None
+        delta = angs[c.mc_angle]["shift"] - angs[angle]["shift"]
+        m = project.media.get(angs[angle]["media_id"])
+        if m is None or c.src_in + delta < -1e-3:
+            return None
+        cover = (m.duration - delta - c.src_in) / (c.speed or 1.0)
+        if cover < MIN_CLIP:
+            return None
+        start = dict((x.id, st) for x, st in project.storyline_layout())[c.id]
+        blade(project, start + cover - 1e-4, only_storyline=True)
+    return c if switch_angle(project, c, angle) else None
+
+
+def clip_audio_source(project, c):
+    """(MediaItem, src_in) de onde vem o som de um clipe (multicâmera usa o ângulo de áudio)."""
+    m = project.media[c.media_id]
+    g = project.multicam.get(c.mc_group or "")
+    if not g:
+        return m, c.src_in
+    aa = g.get("audio_angle", -1)
+    if aa is None or aa < 0 or aa >= len(g["angles"]) or aa == c.mc_angle:
+        return m, c.src_in
+    cur, au = g["angles"][c.mc_angle], g["angles"][aa]
+    am = project.media.get(au["media_id"])
+    if am is None or not am.has_audio:
+        return m, c.src_in
+    a_in = c.src_in + cur["shift"] - au["shift"]
+    # o ângulo do som não cobre este trecho (começou depois ou acabou antes): usa o som do próprio ângulo
+    if a_in < -1e-3 or a_in + c.span > am.duration - 0.02:
+        return m, c.src_in
+    return am, max(0.0, a_in)
+
+
+# ---------- rastreamento de movimento ----------
+
+def track_at(c, src_t):
+    """Centro (x, y) do rastreamento no tempo da fonte."""
+    if not c.track:
+        return None
+    return interp(c.track, "x", src_t), interp(c.track, "y", src_t)
+
+
+def source_time(c, lt):
+    """Tempo na fonte para o tempo lt (s desde o início do clipe na linha do tempo)."""
+    return (c.src_out - lt * c.speed) if c.reverse else (c.src_in + lt * c.speed)
+
+
+def source_to_frame(media, project, c, x, y):
+    """Converte um ponto normalizado da fonte para o quadro do projeto, conforme o enquadramento."""
+    if c.hflip:
+        x = 1 - x
+    if c.vflip:
+        y = 1 - y
+    mw = (media.width or project.width) * (getattr(media, "sar", 1.0) or 1.0)
+    mh = media.height or project.height
+    ar_s, ar_o = mw / mh, project.width / project.height
+    fit = c.fit or project.fit_mode
+    if fit == "stretch":
+        return x, y
+    fill = fit == "fill"
+    if (ar_s >= ar_o) != fill:      # sobra na vertical (tarjas em cima e embaixo) ou corte nas laterais
+        y = 0.5 + (y - 0.5) * ar_o / ar_s
+    else:
+        x = 0.5 + (x - 0.5) * ar_s / ar_o
+    return x, y
+
+
+def simplify_keys(keys, fields=("x", "y"), tol=0.004):
+    """Ramer-Douglas-Peucker: tira keyframes que a interpolação linear já reproduz."""
+    if len(keys) <= 2:
+        return list(keys)
+
+    def err(a, b, k):
+        span = b["t"] - a["t"]
+        u = (k["t"] - a["t"]) / span if span > 1e-9 else 0.0
+        return max(abs(k[f] - (a[f] + (b[f] - a[f]) * u)) for f in fields)
+    keep = {0, len(keys) - 1}
+    stack = [(0, len(keys) - 1)]
+    while stack:
+        i, j = stack.pop()
+        if j - i < 2:
+            continue
+        e, idx = max((err(keys[i], keys[j], keys[k]), k) for k in range(i + 1, j))
+        if e > tol:
+            keep.add(idx)
+            stack += [(i, idx), (idx, j)]
+    return [keys[k] for k in sorted(keep)]
+
+
+def follow_track(project, overlay_clip, source_clip, step=0.1):
+    """Gera keyframes para o clipe de sobreposição seguir o rastreamento de um clipe da V1."""
+    lay = dict((c.id, s) for c, s in project.storyline_layout())
+    if source_clip.id not in lay or not source_clip.track:
+        return 0
+    s0 = lay[source_clip.id]
+    m = project.media[source_clip.media_id]
+    x0, y0, sc = overlay_clip.motion_at_time(0.0)
+    a = max(0.0, s0 - overlay_clip.start)
+    b = min(overlay_clip.duration, s0 + source_clip.duration - overlay_clip.start)
+    if b - a < MIN_CLIP:
+        return 0
+    keys = []
+    n = max(1, int((b - a) / step))
+    for k in range(n + 1):
+        lt_o = a + (b - a) * k / n
+        lt_v = overlay_clip.start + lt_o - s0
+        st = source_time(source_clip, lt_v)
+        x, y = track_at(source_clip, st)
+        fx, fy = source_to_frame(m, project, source_clip, x, y)
+        keys.append(dict(t=round(lt_o, 4), x=round(2 * fx - 1, 5), y=round(2 * fy - 1, 5), scale=sc))
+    overlay_clip.keyframes = simplify_keys(keys, tol=0.006)
+    overlay_clip.ease = "linear"
+    return len(overlay_clip.keyframes)
