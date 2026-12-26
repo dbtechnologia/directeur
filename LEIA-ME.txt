@@ -1,9 +1,12 @@
-Directeur 0.7.0 — código-fonte e pacotes pouOS da entrega de 26/12/2026
+Directeur 0.7.0 — código-fonte e pacotes pouOS da entrega de 26/12/2026,
+aprovada em 26/12/2026. Todo o trabalho do Directeur acontece neste
+repositório; o main guarda sempre a última entrega aprovada.
 Editor de vídeo não linear do pouOS (FreeBSD, Python 3, Qt, FFmpeg).
 
 O QUE ESTÁ AQUI
 directeur/, data/, docs/, tests/
-    Código-fonte do programa: a versão em vigor no pouOS 1.0 (0.6.0 com os
+    Código-fonte e testes (em tests/ também o Directeur 0.6.0 como a ISO de
+    16/12 instala e a camada PyQt6→PyQt5 do 32 bits). O programa: a versão em vigor no pouOS 1.0 (0.6.0 com os
     caches de sistema da rodada de 16/12), unida aos recursos da outra linha
     0.5.0 (07/12): multicâmera, rastreamento de movimento, máscaras
     desenhadas à mão e curvas de cor.

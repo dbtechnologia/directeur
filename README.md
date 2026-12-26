@@ -1,6 +1,7 @@
 # Directeur 0.7.0
 
-Directeur 0.7.0 — código-fonte e pacotes pouOS da entrega de 26/12/2026.
+Directeur 0.7.0 — código-fonte e pacotes pouOS da entrega de 26/12/2026, aprovada em 26/12/2026.
+Todo o trabalho do Directeur acontece neste repositório; o `main` guarda sempre a última entrega aprovada.
 Editor de vídeo não linear do pouOS. Também roda no FreeBSD, no Debian e no Ubuntu (i386 e x86_64), com Python 3,
 Qt 6 ou Qt 5 e FFmpeg.
 
@@ -8,7 +9,7 @@ Qt 6 ou Qt 5 e FFmpeg.
 
 | Pasta | Conteúdo |
 |---|---|
-| `directeur/`, `data/`, `docs/`, `tests/` | Código-fonte do programa. Parte da versão em vigor no pouOS 1.0 (a 0.6.0 com os caches de sistema da rodada de 16/12) e junta a ela os recursos da outra linha 0.5.0, de 07/12: multicâmera, rastreamento de movimento, máscaras desenhadas à mão e curvas de cor. |
+| `directeur/`, `data/`, `docs/`, `tests/` | Código-fonte do programa e testes. Parte da versão em vigor no pouOS 1.0 (a 0.6.0 com os caches de sistema da rodada de 16/12) e junta a ela os recursos da outra linha 0.5.0, de 07/12: multicâmera, rastreamento de movimento, máscaras desenhadas à mão e curvas de cor. Em `tests/` também estão o que a ISO do pouOS traz para os testes: o Directeur 0.6.0 como a ISO instala (`pouos-iso/`) e a camada PyQt6→PyQt5 do 32 bits (`pouos-i386-shim/`). |
 | `pacotes/freebsd15-amd64/` | Pacote `.pkg` para o **pouOS 1.0, 64 bits** (FreeBSD 15.1, Plasma, PyQt6) e o índice do repositório pkg dessa edição. |
 | `pacotes/freebsd14-i386/` | Pacote `.pkg` para o **pouOS Légère, 32 bits** (FreeBSD 14.5, XFCE, PyQt5) e o índice do repositório pkg dessa edição. |
 | `pouos/` | Gerador dos pacotes (`gerar-pacotes.py`), simulação da atualização como o `pou-maj-aide` faz (`simular-atualizacao.sh`), caches de sistema de cada edição e as listas de pacotes do pouOS usadas para fixar as versões das dependências. |
@@ -52,7 +53,7 @@ python3 pouos/gerar-pacotes.py --pkg /opt/pkg292/sbin/pkg   # no Linux (veja pou
 Antes de entregar, simule a atualização a partir da versão anterior:
 
 ```sh
-PKG=/opt/pkg292/sbin/pkg POUOS=../PouOS sh pouos/simular-atualizacao.sh        # a partir da 0.6.0 da ISO
+PKG=/opt/pkg292/sbin/pkg sh pouos/simular-atualizacao.sh        # a partir da 0.6.0 da ISO (tests/pouos-iso/)
 PKG=/opt/pkg292/sbin/pkg sh pouos/simular-atualizacao.sh historico/0.6.1/freebsd15-amd64/directeur-0.6.1.pkg
 ```
 

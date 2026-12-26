@@ -17,7 +17,7 @@ pedidos não ficaram registrados.
 | 15/12, 11h32 | Directeur 0.6.0 | `0.6.0/` | Linha deste projeto; foi a que entrou na ISO pouOS 1.0 |
 | 16/12 | 0.6.0 + caches de sistema | (raiz, rodada 25/12) | Rodada de 16/12 do pouOS (`media.py`, `plugins.py`, `ui/browser.py`) |
 | 25/12, 11h20 | Directeur 0.6.1 | `0.6.1/` (pacotes `.pkg` e manifesto) | Primeira rodada no repositório: `rodada-2512/` |
-| 26/12, 12h04 | Directeur 0.7.0 | (raiz) | Junção das duas linhas: `rodada-2612/` |
+| 26/12, 12h04 | Directeur 0.7.0 | (raiz) | Junção das duas linhas: `rodada-2612/`. Aprovada em 26/12, 13h04 |
 
 ## Duas linhas da 0.5.0
 
@@ -77,3 +77,6 @@ Há duas versões diferentes com o número 0.5.0. Os arquivos não são iguais, 
 - **25/12, 11h20 (0.6.1)**: trabalhar no repositório no formato do pouOS, com arquivos gerados em formatos
   compatíveis com o pouOS. Notas em `../rodada-2512/`.
 - **26/12, 12h04 (0.7.0)**: "contine migrando o projeto". Notas em `../rodada-2612/`.
+- **26/12, 13h04**: aval da 0.7.0 e repositório único: "atualize o repositório do Directeur com a ultima entrega
+  aprovada. Daqui em diante trabalharemos sempre nesse repositório." Às 13h05: "voce vai usar o repositorio do
+  Directeur".

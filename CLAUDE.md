@@ -5,6 +5,9 @@ português do Brasil. Os nomes do programa e das ferramentas do sistema seguem o
 
 ## Formato de trabalho (o mesmo do repositório pouOS)
 
+- **Repositório único**: desde 26/12/2026, todo o trabalho do Directeur acontece neste repositório
+  (`dbtechnologia/directeur`). Não leia nem altere o repositório do pouOS para trabalhar no Directeur.
+
 - **Ramos**
   - Cada rodada vai num ramo `rodada-DDMM`, com a data do pedido.
   - O ramo só entra no `main` com o aval do Guilherme.
@@ -22,8 +25,13 @@ português do Brasil. Os nomes do programa e das ferramentas do sistema seguem o
   estrutura mudar.
 - **Nunca apague entregas**: o que sai de uso vai para `historico/`, com uma linha em `historico/LEIA-ME.md` e no
   `historico/manifeste-historico.txt`.
-- **Base do código**: a versão em vigor no pouOS é a que está em `sistema/` no repositório
-  `dbtechnologia/PouOS`. Antes de mudar algo que também exista lá, compare.
+- **Base do código**: o `main` deste repositório, que guarda a última entrega aprovada (hoje a 0.7.0, aprovada em
+  26/12/2026). Cada rodada parte dele.
+- **O que a ISO do pouOS traz** já está aqui, para os testes:
+  - `tests/pouos-iso/`: o Directeur 0.6.0 como a ISO de 16/12 o instala;
+  - `tests/pouos-i386-shim/`: a camada PyQt6→PyQt5 do 32 bits;
+  - `pouos/pacotes-pouos/`: as versões dos pacotes de cada edição;
+  - `pouos/cache-sistema/`: os caches de sistema.
 - **Testes de interface**: nas duas versões do Qt e de 144p a 4K.
 
 ## Formato dos arquivos gerados (exceção ao pouOS)
@@ -45,12 +53,12 @@ FreeBSD, que entram pela Boutique e pela janela de atualizações (`pkg update`,
 - **Versão do pkg**: use a mesma do pouOS (2.9.2). Como compilar no Linux está em `pouos/LEIA-ME.md`.
 - **Antes de entregar**:
   1. simule a atualização numa raiz (`pkg -r`) com a versão anterior instalada: `pouos/simular-atualizacao.sh`
-     (sem argumento parte da 0.6.0 da ISO, com `POUOS=` apontando para o clone do pouOS; com o caminho de um
-     `.pkg` do `historico/`, parte dele);
+     (sem argumento, parte da 0.6.0 da ISO, em `tests/pouos-iso/`; com o caminho de um `.pkg` do `historico/`,
+     parte dele);
   2. confira que a linha `nome antiga -> nova` sai de `pkg upgrade -n`, como o `pou-maj-aide` lê;
   3. rode o programa a partir da raiz instalada.
-- **Dependências**: vêm das listas `pouos/pacotes-pouos/<edição>.txt`. Ao atualizar a ISO, copie as listas novas do
-  repositório pouOS.
+- **Dependências**: vêm das listas `pouos/pacotes-pouos/<edição>.txt`, que retratam a ISO de 16/12. Se o Guilherme
+  avisar de uma ISO nova, atualize as listas e `tests/pouos-iso/` com o que ele entregar.
 - **Bytecode**: não vai no pacote. O script de pós-instalação apaga o antigo e recompila em hash sem verificação.
 - **Outros formatos**: `.deb` (`make deb`) e o port do FreeBSD continuam existindo para fora do pouOS, mas a
   entrega para o pouOS é o `.pkg`.

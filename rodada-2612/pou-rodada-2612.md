@@ -28,7 +28,8 @@ publicar o resultado:
 |---|---|
 | `e533c81` | Histórico completo (`historico/`, 25 itens no manifesto) e `CLAUDE.md` |
 | `d511fd1` | Junção dos quatro recursos, testes e numpy como dependência |
-| (este) | Editor de curvas no sistema de design, pacotes 0.7.0, simulação da atualização, notas, README |
+| `43a29d8` | Editor de curvas no sistema de design, pacotes 0.7.0, simulação da atualização, notas, README |
+| (este) | Aval da 0.7.0, repositório único e simulação sem depender do repositório pouOS |
 
 ## O que entrou da outra linha (e como foi adaptado)
 
@@ -165,9 +166,30 @@ publicar o resultado:
   com o som de cada uma e sem curvas, máscara à mão nem região rastreada. Com a reprodução parada, o quadro exato
   já mostra tudo, e os trechos prontos também. É o mesmo comportamento dos outros efeitos da 0.6.
 
+## Aval e repositório único (26/12, 13h04 e 13h05)
+
+- **Pedidos**:
+  - 13h04: "atualize o repositório do Directeur com a ultima entrega aprovada. Daqui em diante trabalharemos sempre
+    nesse repositório.";
+  - 13h05, quando comecei a olhar o repositório do pouOS para procurar outra entrega: "Não, voce vai usar o
+    repositorio dp Directeur".
+- **Leitura adotada**: a última entrega aprovada é esta 0.7.0, que já estava no `main`. A partir de agora, a base do
+  código é o `main` deste repositório, e não mais o `sistema/` do pouOS.
+- **Conferência**: um clone novo do `main` (`43a29d8`) bate com `entrega/manifeste-2612.txt` (os dois `.pkg`) e
+  com os 28 itens de `historico/manifeste-historico.txt`.
+- **O que mudou**:
+  - `CLAUDE.md`: o repositório é único e a base é o `main`;
+  - README e LEIA-ME: dizem qual é a entrega aprovada;
+  - `historico/LEIA-ME.md`: registra o aval;
+  - simulação: o Directeur 0.6.0 da ISO de 16/12 foi para `tests/pouos-iso/directeur-0.6.0-iso1612.pkg` (os
+    arquivos como a ISO instala, com os 33 `.pyc`). Com isso, `pouos/simular-atualizacao.sh` roda sem o clone do
+    pouOS.
+- **Teste**: a simulação, rodando só com o que está neste repositório, deu de novo `directeur 0.6.0 -> 0.7.0`, sem
+  `.pyc` antigo e sem sobras ao remover.
+
 ## Entrega
 
-- **Ramo**: `rodada-2612`, levado ao `main`.
+- **Ramo**: `rodada-2612`, levado ao `main` e aprovado em 26/12, 13h04.
 - **Pacotes**: `pacotes/freebsd15-amd64/All/directeur-0.7.0.pkg` e `pacotes/freebsd14-i386/All/directeur-0.7.0.pkg`.
 - **Índices do repositório pkg**: em cada uma dessas pastas.
 - **Manifesto**: `entrega/manifeste-2612.txt`.
