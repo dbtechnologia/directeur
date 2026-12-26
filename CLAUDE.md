@@ -44,7 +44,9 @@ FreeBSD, que entram pela Boutique e pela janela de atualizações (`pkg update`,
 - **Manifesto**: o script grava `entrega/manifeste-DDMM.txt` (`parte|arquivo|bytes|sha256`).
 - **Versão do pkg**: use a mesma do pouOS (2.9.2). Como compilar no Linux está em `pouos/LEIA-ME.md`.
 - **Antes de entregar**:
-  1. simule a atualização numa raiz (`pkg -r`) com a versão anterior instalada;
+  1. simule a atualização numa raiz (`pkg -r`) com a versão anterior instalada: `pouos/simular-atualizacao.sh`
+     (sem argumento parte da 0.6.0 da ISO, com `POUOS=` apontando para o clone do pouOS; com o caminho de um
+     `.pkg` do `historico/`, parte dele);
   2. confira que a linha `nome antiga -> nova` sai de `pkg upgrade -n`, como o `pou-maj-aide` lê;
   3. rode o programa a partir da raiz instalada.
 - **Dependências**: vêm das listas `pouos/pacotes-pouos/<edição>.txt`. Ao atualizar a ISO, copie as listas novas do

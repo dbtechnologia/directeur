@@ -14,7 +14,8 @@ pacotes/freebsd14-i386/
     directeur-0.7.0.pkg para o pouOS Légère, 32 bits (FreeBSD 14.5, XFCE, PyQt5),
     e o índice do repositório pkg dessa edição.
 pouos/
-    Gerador dos pacotes (gerar-pacotes.py), caches de sistema de cada edição
+    Gerador dos pacotes (gerar-pacotes.py), simulação da atualização como o
+    pou-maj-aide faz (simular-atualizacao.sh), caches de sistema de cada edição
     (versão e filtros do FFmpeg, plugins validados, miniaturas dos efeitos) e as
     listas de pacotes do pouOS que fixam as versões das dependências.
 entrega/
@@ -31,10 +32,11 @@ CLAUDE.md
     Regras de trabalho do repositório para as sessões do Claude.
 
 O QUE NÃO ESTÁ AQUI (e por quê)
-- Dependências (Python 3.12, PyQt, Qt Multimedia, FFmpeg, frei0r, LADSPA, LV2):
+- Dependências (Python 3.12, PyQt, Qt Multimedia, numpy, FFmpeg, frei0r, LADSPA, LV2):
   pacotes oficiais do FreeBSD, já instalados nas duas edições do pouOS 1.0 e
   listados em pouos/pacotes-pouos/.
 - Bytecode (.pyc): gerado na instalação pelo próprio pacote, no modo da ISO.
+- Gravação de narração da linha 0.5.0 de 07/12: a linha atual já tem a sua.
 - .deb e código compactado da 0.7.0: saem de "make deb" e do port; a entrega
   para o pouOS é o .pkg.
 

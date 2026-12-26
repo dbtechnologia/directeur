@@ -11,7 +11,7 @@ Qt 6 ou Qt 5 e FFmpeg.
 | `directeur/`, `data/`, `docs/`, `tests/` | Código-fonte do programa. Parte da versão em vigor no pouOS 1.0 (a 0.6.0 com os caches de sistema da rodada de 16/12) e junta a ela os recursos da outra linha 0.5.0, de 07/12: multicâmera, rastreamento de movimento, máscaras desenhadas à mão e curvas de cor. |
 | `pacotes/freebsd15-amd64/` | Pacote `.pkg` para o **pouOS 1.0, 64 bits** (FreeBSD 15.1, Plasma, PyQt6) e o índice do repositório pkg dessa edição. |
 | `pacotes/freebsd14-i386/` | Pacote `.pkg` para o **pouOS Légère, 32 bits** (FreeBSD 14.5, XFCE, PyQt5) e o índice do repositório pkg dessa edição. |
-| `pouos/` | Gerador dos pacotes (`gerar-pacotes.py`), caches de sistema de cada edição e as listas de pacotes do pouOS usadas para fixar as versões das dependências. |
+| `pouos/` | Gerador dos pacotes (`gerar-pacotes.py`), simulação da atualização como o `pou-maj-aide` faz (`simular-atualizacao.sh`), caches de sistema de cada edição e as listas de pacotes do pouOS usadas para fixar as versões das dependências. |
 | `entrega/` | Instalador (`instalar-pouos.sh`) e manifesto de cada entrega (`manifeste-DDMM.txt`: parte, arquivo, bytes, SHA-256). |
 | `rodada-DDMM/` | Notas de cada rodada: pedidos com horário, causas medidas e correções, o que não foi testado, pendências. |
 | `packaging/` | Pacote `.deb` (Debian/Ubuntu) e port do FreeBSD. |
@@ -20,12 +20,12 @@ Qt 6 ou Qt 5 e FFmpeg.
 
 ## O que não está aqui (e por quê)
 
-- As dependências (Python 3.12, PyQt, Qt Multimedia, FFmpeg, plugins frei0r, LADSPA e LV2): são pacotes oficiais do
+- As dependências (Python 3.12, PyQt, Qt Multimedia, numpy, FFmpeg, plugins frei0r, LADSPA e LV2): são pacotes oficiais do
   FreeBSD, já instalados nas duas edições do pouOS 1.0 e listados em `pouos/pacotes-pouos/`.
 - O bytecode (`.pyc`): é gerado na instalação pelo próprio pacote, no mesmo modo da ISO (hash sem verificação).
 - A gravação de narração da linha 0.5.0 de 07/12: a linha atual já tem a sua, então ela não foi copiada. Os
   outros recursos daquela linha (as três trilhas de sobreposição, por exemplo) já estavam cobertos aqui, com
-  trilhas dinâmicas até V16.
+  até 16 trilhas de vídeo e 16 de áudio.
 - O `.deb` e o código compactado da 0.7.0: saem de `make deb` e do port; a entrega para o pouOS é o `.pkg`.
 
 ## Instalar ou atualizar no pouOS
@@ -47,6 +47,13 @@ sha256 pacotes/*/All/directeur-0.7.0.pkg     # compare com entrega/manifeste-261
 ```sh
 python3 pouos/gerar-pacotes.py            # no FreeBSD/pouOS, com o pkg do sistema
 python3 pouos/gerar-pacotes.py --pkg /opt/pkg292/sbin/pkg   # no Linux (veja pouos/LEIA-ME.md)
+```
+
+Antes de entregar, simule a atualização a partir da versão anterior:
+
+```sh
+PKG=/opt/pkg292/sbin/pkg POUOS=../PouOS sh pouos/simular-atualizacao.sh        # a partir da 0.6.0 da ISO
+PKG=/opt/pkg292/sbin/pkg sh pouos/simular-atualizacao.sh historico/0.6.1/freebsd15-amd64/directeur-0.6.1.pkg
 ```
 
 ---

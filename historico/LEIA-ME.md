@@ -16,7 +16,7 @@ pedidos não ficaram registrados.
 | 09/12, 11h32 | Directeur 0.5.0 | `0.5.0-linha-0912/` | Linha deste projeto, só com o nome trocado para Directeur |
 | 15/12, 11h32 | Directeur 0.6.0 | `0.6.0/` | Linha deste projeto; foi a que entrou na ISO pouOS 1.0 |
 | 16/12 | 0.6.0 + caches de sistema | (raiz, rodada 25/12) | Rodada de 16/12 do pouOS (`media.py`, `plugins.py`, `ui/browser.py`) |
-| 25/12, 11h20 | Directeur 0.6.1 | (raiz) | Primeira rodada no repositório: `rodada-2512/` |
+| 25/12, 11h20 | Directeur 0.6.1 | `0.6.1/` (pacotes `.pkg` e manifesto) | Primeira rodada no repositório: `rodada-2512/` |
 | 26/12, 12h04 | Directeur 0.7.0 | (raiz) | Junção das duas linhas: `rodada-2612/` |
 
 ## Duas linhas da 0.5.0
@@ -33,7 +33,8 @@ Há duas versões diferentes com o número 0.5.0. Os arquivos não são iguais, 
   - máscaras desenhadas à mão;
   - editor visual de curvas de cor;
   - gravação de narração.
-- **Destino**: os quatro primeiros entram na 0.7.0 (rodada 26/12).
+- **Destino**: os quatro primeiros entraram na 0.7.0 (rodada 26/12), adaptados à versão atual. Projetos salvos
+  por essa linha abrem na 0.7.0 com multicâmera, rastreamento, máscaras e curvas.
 
 ### `0.4.0-tesoura/` → `0.5.0-ciseaux/` → `0.5.0-linha-0912/` → `0.6.0/`
 

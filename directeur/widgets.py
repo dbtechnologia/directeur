@@ -182,13 +182,23 @@ class CurveEditor(QWidget):
         self.curves = {}
         self.channel = "master"
         self._drag = None
-        self.setMinimumSize(150, 150)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
         self.setToolTip("Clique para criar um ponto e arraste-o. Botão direito apaga o ponto.")
+        from .ui.tokens import T
+        T.changed.connect(lambda *_: self._retoken())
+        self._retoken()
+
+    def _retoken(self):
+        # quadrado de 5 linhas do token "row": 100 px no micro, 140 no padrão, 190 no ultra
+        from .ui.tokens import T
+        side = T["row"] * 5
+        self.setMinimumSize(side, side)
+        self.updateGeometry()
 
     def sizeHint(self):
         from .qt.QtCore import QSize
-        return QSize(220, 200)
+        from .ui.tokens import T
+        return QSize(T["row"] * 8, T["row"] * 7)
 
     def set_curves(self, curves):
         self.curves = {k: [list(p) for p in v] for k, v in (curves or {}).items()}

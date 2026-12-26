@@ -85,6 +85,16 @@ Cores de conteúdo na linha do tempo:
   - um canal por trilha, com pan, medidor estéreo, fader em dB, mudo e solo;
   - a saída geral fica à direita, com o alvo de loudness;
   - a largura mínima dos canais segue o token `row`, e a fileira rola na horizontal quando não cabe.
+- **Editor de curvas** (`CurveEditor` em `widgets.py`): quadrado com lado mínimo de 5 × `row`
+  (100 px no micro, 190 no ultra), grade em quartos, uma curva por canal (geral, vermelho, verde,
+  azul) na cor do canal. Clique cria um ponto, arrastar move, botão direito apaga.
+- **Quadro de desenho** (`FrameCanvas` em `widgets.py`): mostra um quadro do clipe para marcar o
+  objeto a rastrear (retângulo) ou desenhar uma máscara (pontos, fechada com duplo clique). As
+  coordenadas são salvas em fração da imagem, então valem em qualquer tamanho de tela.
+- **Painel Ângulos** (`ui/angles.py`): grade de miniaturas do grupo multicâmera na agulha, com
+  número e nome do ângulo. Uma coluna abaixo de 260 px, duas até 520 px ou até 4 ângulos, três
+  acima disso; a miniatura vai de 80 a 320 px e nunca passa da largura do painel. O ângulo ativo
+  tem a borda na cor de destaque. Clique ou teclas 1 a 9 cortam.
 - **Listas agrupadas**: formatos de tela, transições e formatos de exportação usam cabeçalhos
   "— Grupo —" não selecionáveis dentro da própria lista, em vez de submenus.
 - **Código de tempo**: é um campo que mostra o tempo e aceita digitação. A largura mínima vem da
